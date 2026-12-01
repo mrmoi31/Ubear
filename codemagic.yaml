@@ -186,3 +186,94 @@ workflows:
     #     notify:
     #       success: true
     #       failure: true
+
+  # ===========================================================================
+  # Ubear Android : Gradle (android/), AAB signé envoyé sur Google Play.
+  # ===========================================================================
+  ubear-android:
+    name: Ubear Android
+    max_build_duration: 60
+    instance_type: linux_x2
+
+    environment:
+      java: 17
+
+      # -----------------------------------------------------------------------
+      # Signature Android
+      # -----------------------------------------------------------------------
+      # Clé d'upload envoyée dans Codemagic : Settings > codemagic.yaml settings >
+      # Code signing identities > Android keystores, avec :
+      #   - fichier : android/ubear-upload.jks (sur ton PC, hors Git)
+      #   - mot de passe et alias "upload" : ceux de android/keystore.properties
+      #   - Reference name : ubear_upload (le nom ci-dessous, exactement)
+      # Codemagic fournit alors CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD,
+      # CM_KEY_ALIAS et CM_KEY_PASSWORD au script de compilation.
+      android_signing:
+        - ubear_upload
+
+      # Groupe de variables (Settings > Global variables and secrets) contenant
+      # GCLOUD_SERVICE_ACCOUNT_CREDENTIALS : le JSON du compte de service Google
+      # Cloud ajouté dans Play Console > Utilisateurs et autorisations, avec le
+      # droit de publier des versions. Sert à lire le dernier numéro de version
+      # et à envoyer l'AAB.
+      groups:
+        - google_play
+
+      vars:
+        PACKAGE_NAME: com.ubear.game
+
+    # Accélère les builds suivants (dépendances Gradle, NDK et CMake installés par Gradle)
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
+
+    scripts:
+      # Écrit android/keystore.properties (lu par android/app/build.gradle)
+      # à partir de la clé fournie par android_signing.
+      - name: Clé de signature
+        script: |
+          set -e
+          cat > "$CM_BUILD_DIR/android/keystore.properties" <<EOF
+          storeFile=$CM_KEYSTORE_PATH
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+
+      # NUMERO DE VERSION : Google Play refuse un versionCode déjà envoyé.
+      # On reprend le plus grand numéro présent sur Play et on ajoute 1.
+      # Aucun build encore sur Play (premier envoi) : on part de 1.
+      - name: Numéro de version
+        script: |
+          set -e
+          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" 2>/dev/null) || LATEST=0
+          NEW=$((LATEST + 1))
+          echo "VERSION_CODE=$NEW" >> "$CM_ENV"
+          echo "versionCode : $LATEST -> $NEW"
+
+      # AAB pour Google Play + APK pour installer directement sur un téléphone.
+      # NDK et CMake sont installés automatiquement par Gradle (versions fixées dans build.gradle).
+      - name: Compiler
+        script: |
+          set -e
+          cd "$CM_BUILD_DIR/android"
+          chmod +x gradlew
+          ./gradlew --no-daemon -PversionCode="$VERSION_CODE" bundleRelease assembleRelease
+
+    artifacts:
+      - android/app/build/outputs/bundle/release/*.aab
+      - android/app/build/outputs/apk/release/*.apk
+
+    # -------------------------------------------------------------------------
+    # Publication Google Play
+    # -------------------------------------------------------------------------
+    # ATTENTION : Google exige que le TOUT PREMIER AAB soit envoyé à la main dans
+    # Play Console (Test interne). Les builds suivants passent par ici.
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal                # test interne ; "production" pour la sortie publique
+        # true tant que l'appli n'a jamais été publiée (Play n'accepte alors que
+        # des versions en brouillon, à valider dans Play Console). Passe à false ensuite.
+        submit_as_draft: true

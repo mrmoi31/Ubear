@@ -17,7 +17,8 @@ android {
         applicationId 'com.ubear.game'
         minSdk 24
         targetSdk 36
-        versionCode 1          // à augmenter à chaque envoi sur Play
+        // Play refuse un numéro déjà envoyé : Codemagic passe -PversionCode=<dernier + 1>, 1 en local
+        versionCode((project.findProperty('versionCode') ?: '1') as int)
         versionName '1.0.0'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
         // NativeActivity ne charge que libubear.so : la STL doit être liée dedans.
