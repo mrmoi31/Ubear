@@ -120,8 +120,7 @@ void analytics::track(const char* event, std::initializer_list<Prop> props)
     if (s.installId.empty()) s.installId = randomHex(16);   // sauvegarde remplacée ou abîmée
     std::string e = "{\"event\":" + escape(event) + ",\"timestamp\":\"" + isoNow() + "\",\"properties\":{";
     e += "\"distinct_id\":" + escape(s.installId);
-    e += ",\"$session_id\":" + escape(g_session);
-    e += ",\"$process_person_profile\":false";
+    e += ",\"session_id\":" + escape(g_session);
     e += ",\"platform\":" + escape(PLATFORM_NAME);
     e += ",\"app_version\":" + escape(cfg::VERSION);
     e += ",\"lang\":" + escape(s.lang == 0 ? "fr" : "en");
@@ -137,8 +136,8 @@ void analytics::flush()
 {
     if (g_queue.empty()) return;
 #if defined(PLATFORM_ANDROID) || defined(PLATFORM_IOS)
-    // Pas de clé PostHog configurée : rien ne part sur le réseau.
-    if (!cfg::ANALYTICS_KEY[0]) { g_queue.clear(); return; }
+    // Serveur pas encore configuré : rien ne part sur le réseau.
+    if (!cfg::ANALYTICS_URL[0] || !cfg::ANALYTICS_KEY[0]) { g_queue.clear(); return; }
 #endif
     std::string body = "{\"api_key\":" + escape(cfg::ANALYTICS_KEY) + ",\"batch\":[";
     for (size_t i = 0; i < g_queue.size(); i++) body += (i ? "," : "") + g_queue[i];

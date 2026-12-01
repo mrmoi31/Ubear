@@ -1,4 +1,4 @@
-// Statistiques joueurs anonymes, envoyées par lots à PostHog (format /batch/).
+// Statistiques joueurs anonymes, envoyées par lots au serveur maison (dashboard/, route /batch/).
 // Aucune donnée personnelle : un identifiant aléatoire par installation.
 // Rien n'est collecté avant l'accord du joueur (premier lancement) ; modifiable dans les Options.
 #pragma once
