@@ -205,11 +205,11 @@ workflows:
       # Code signing identities > Android keystores, avec :
       #   - fichier : android/ubear-upload.jks (sur ton PC, hors Git)
       #   - mot de passe et alias "upload" : ceux de android/keystore.properties
-      #   - Reference name : ubear_upload (le nom ci-dessous, exactement)
+      #   - Reference name : androidkey (le nom ci-dessous, exactement)
       # Codemagic fournit alors CM_KEYSTORE_PATH, CM_KEYSTORE_PASSWORD,
       # CM_KEY_ALIAS et CM_KEY_PASSWORD au script de compilation.
       android_signing:
-        - ubear_upload
+        - androidkey
 
       # Groupe de variables (Settings > Global variables and secrets) contenant
       # GCLOUD_SERVICE_ACCOUNT_CREDENTIALS : le JSON du compte de service Google
