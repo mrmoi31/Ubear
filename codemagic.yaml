@@ -193,7 +193,8 @@ workflows:
   ubear-android:
     name: Ubear Android
     max_build_duration: 60
-    instance_type: linux_x2
+    # Même machine que le workflow iOS (linux_x2 non inclus dans l'offre Codemagic actuelle)
+    instance_type: mac_mini_m2
 
     environment:
       java: 17
