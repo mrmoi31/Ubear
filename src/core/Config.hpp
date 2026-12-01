@@ -174,7 +174,7 @@ constexpr const char* VERSION   = "1.0.0";
 // ---- Statistiques joueurs (serveur maison : dossier dashboard/) -------------
 // URL : https://<DOMAIN>/batch/ ; clé : INGEST_KEY du fichier dashboard/.env.
 // URL ou clé vide = rien n'est envoyé. La clé filtre les envois parasites, elle n'est pas secrète.
-constexpr const char* ANALYTICS_URL = "";
-constexpr const char* ANALYTICS_KEY = "";
+constexpr const char* ANALYTICS_URL = "https://dashboardmobile.ledopi.fr/batch/";
+constexpr const char* ANALYTICS_KEY = "7dd0bf4d33facfbd93f6cfeb4016f5b9efd3f2ee7dc0ad49";
 
 } // namespace cfg
