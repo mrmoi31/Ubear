@@ -188,7 +188,8 @@ workflows:
     #       failure: true
 
   # ===========================================================================
-  # Hub Bear Android : Gradle (android/), AAB signé envoyé sur Google Play.
+  # Hub Bear Android : Gradle (android/), AAB signé à télécharger depuis Codemagic
+  # puis à importer à la main dans Google Play Console (aucune connexion à Google Play).
   # ===========================================================================
   ubear-android:
     name: Hub Bear Android
@@ -212,19 +213,6 @@ workflows:
       android_signing:
         - androidkey
 
-      # Groupe de variables (Settings > Global variables and secrets) contenant
-      # GCLOUD_SERVICE_ACCOUNT_CREDENTIALS : le JSON du compte de service Google
-      # Cloud ajouté dans Play Console > Utilisateurs et autorisations, avec le
-      # droit de publier des versions. Sert à lire le dernier numéro de version
-      # et à envoyer l'AAB.
-      groups:
-        - google_play
-
-      vars:
-        # applicationId de android/app/build.gradle. Définitif une fois envoyé sur Play :
-        # l'appli Play Console doit avoir reçu son premier AAB avec ce nom.
-        PACKAGE_NAME: hubbear.ledopi.fr
-
     # Accélère les builds suivants (dépendances Gradle, NDK et CMake installés par Gradle)
     cache:
       cache_paths:
@@ -244,40 +232,17 @@ workflows:
           keyPassword=$CM_KEY_PASSWORD
           EOF
 
-      # NUMERO DE VERSION : Google Play refuse un versionCode déjà envoyé.
-      # On reprend le plus grand numéro présent sur Play et on ajoute 1.
-      # Aucun build encore sur Play, ou lecture impossible : on part de 1.
-      # L'erreur Google reste affichée dans le log (identifiants faux = envoi refusé à la fin).
-      - name: Numéro de version
-        script: |
-          set -e
-          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME") || LATEST=0
-          NEW=$((LATEST + 1))
-          echo "VERSION_CODE=$NEW" >> "$CM_ENV"
-          echo "versionCode : $LATEST -> $NEW"
-
       # AAB pour Google Play + APK pour installer directement sur un téléphone.
       # NDK et CMake sont installés automatiquement par Gradle (versions fixées dans build.gradle).
+      # versionCode = BUILD_NUMBER, numéro de build Codemagic (+1 à chaque build) :
+      # Google Play refuse un versionCode déjà importé.
       - name: Compiler
         script: |
           set -e
           cd "$CM_BUILD_DIR/android"
           chmod +x gradlew
-          ./gradlew --no-daemon -PversionCode="$VERSION_CODE" bundleRelease assembleRelease
+          ./gradlew --no-daemon -PversionCode="$BUILD_NUMBER" bundleRelease assembleRelease
 
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab
       - android/app/build/outputs/apk/release/*.apk
-
-    # -------------------------------------------------------------------------
-    # Publication Google Play
-    # -------------------------------------------------------------------------
-    # ATTENTION : Google exige que le TOUT PREMIER AAB soit envoyé à la main dans
-    # Play Console (Test interne). Les builds suivants passent par ici.
-    publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal                # test interne ; "production" pour la sortie publique
-        # true tant que l'appli n'a jamais été publiée (Play n'accepte alors que
-        # des versions en brouillon, à valider dans Play Console). Passe à false ensuite.
-        submit_as_draft: true
