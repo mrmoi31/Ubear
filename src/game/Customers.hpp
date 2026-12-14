@@ -33,7 +33,7 @@ const char* failLine(int id);
 const char* tierUpLine(int id, int tier);
 const char* yetiBigTipLine();
 
-float tipMult(int id, int deliveriesBefore); // gère le yéti radin
+float tipMult(int id, int deliveriesBefore); // gère le yéti radin + bonus de fidélité
 
 void drawPortrait(int who, Vector2 c, float r, float time = 0.0f);
 }

@@ -1,4 +1,4 @@
-// UBear — « Livré chaud, ou c'est l'ours qui paie. »
+// Hub Bear — « Livré chaud, ou c'est l'ours qui paie. »
 #include "App.hpp"
 #include "core/Analytics.hpp"
 #include "core/Config.hpp"
@@ -186,7 +186,7 @@ static void scheduleReminders(App& app)
     vitality::refresh(app.save);
     int full = vitality::secondsToFull(app.save);
     if (full > 0)
-        platform::scheduleNotification(1, full, "Ubear", L("Énergie au max ! Barnabé est prêt pour une nouvelle journée de livraisons.",
+        platform::scheduleNotification(1, full, "Hub Bear", L("Énergie au max ! Barnabé est prêt pour une nouvelle journée de livraisons.",
                                                           "Energy full! Barnaby is ready for a new day of deliveries."));
 
     static const char* const FR[] = {
@@ -213,7 +213,7 @@ static void scheduleReminders(App& app)
         tm.tm_hour = 11; tm.tm_min = 0; tm.tm_sec = 0; tm.tm_isdst = -1;
         long long at = (long long)std::mktime(&tm);
         int line = tm.tm_yday % n;
-        platform::scheduleNotification(10 + k, at - (long long)now, "Ubear", L(FR[line], EN[line]));
+        platform::scheduleNotification(10 + k, at - (long long)now, "Hub Bear", L(FR[line], EN[line]));
     }
 }
 
@@ -378,10 +378,10 @@ static void bootGame(int argc, char **argv)
     SetTraceLogLevel(LOG_WARNING);
     SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
 #if defined(PLATFORM_ANDROID) || defined(PLATFORM_IOS)
-    InitWindow(0, 0, "UBear");
+    InitWindow(0, 0, "Hub Bear");
 #else
     SetConfigFlags(FLAG_WINDOW_RESIZABLE);
-    InitWindow(450, 900, "UBear");
+    InitWindow(450, 900, "Hub Bear");
 #endif
     SetExitKey(KEY_NULL);
     SetTargetFPS(60);

@@ -7,7 +7,7 @@ Lang getLang() { return g_lang; }
 
 // L'ordre DOIT suivre l'enum Str.
 static const char* FR[] = {
-    "UBear", "Livré chaud, ou c'est l'ours qui paie.", "Jouer", "Boutique", "Options", "Retour", "Reprendre",
+    "Hub Bear", "Livré chaud, ou c'est l'ours qui paie.", "Jouer", "Boutique", "Options", "Retour", "Reprendre",
     "Terminer la journée", "Pause", "Pièces",
     "Récupère la commande au restaurant", "Livre la commande à l'igloo", "Commande récupérée !",
     "Livraison réussie !", "Plat froid : commande annulée", "Série", "Distance", "Pourboire",
@@ -20,7 +20,7 @@ static const char* FR[] = {
     "Pelage", "Chapeau", "Sac", "Rollers", "Traînée",
     "Aucun", "Original",
     "Polaire", "Brun", "Marron", "Panda", "Doré",
-    "Bonnet rouge", "Bonnet vert", "Casquette Ubear", "Casquette livreur", "Haut-de-forme", "Couronne",
+    "Bonnet rouge", "Bonnet vert", "Casquette Hub Bear", "Casquette livreur", "Haut-de-forme", "Couronne",
     "Sac bleu", "Sac rouge", "Sac vert", "Sac noir", "Sac jaune",
     "Rollers rouges", "Rollers bleus", "Rollers verts", "Rollers noirs", "Rollers jaunes",
     "Neige", "Étincelles", "Arc-en-ciel", "Bulles",
@@ -42,7 +42,7 @@ static const char* FR[] = {
 };
 
 static const char* EN[] = {
-    "UBear", "Delivered hot, or the bear pays.", "Play", "Shop", "Settings", "Back", "Resume",
+    "Hub Bear", "Delivered hot, or the bear pays.", "Play", "Shop", "Settings", "Back", "Resume",
     "End the day", "Pause", "Coins",
     "Pick up the order at the restaurant", "Deliver the order to the igloo", "Order picked up!",
     "Delivered!", "Cold food: order cancelled", "Streak", "Distance", "Tip",
@@ -55,7 +55,7 @@ static const char* EN[] = {
     "Fur", "Hat", "Bag", "Skates", "Trail",
     "None", "Original",
     "Polar", "Brown", "Chestnut", "Panda", "Golden",
-    "Red beanie", "Green beanie", "Ubear cap", "Courier cap", "Top hat", "Crown",
+    "Red beanie", "Green beanie", "Hub Bear cap", "Courier cap", "Top hat", "Crown",
     "Blue bag", "Red bag", "Green bag", "Black bag", "Yellow bag",
     "Red skates", "Blue skates", "Green skates", "Black skates", "Yellow skates",
     "Snow", "Sparks", "Rainbow", "Bubbles",

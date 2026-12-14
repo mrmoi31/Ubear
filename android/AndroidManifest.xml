@@ -8,7 +8,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
-        android:label="Ubear"
+        android:label="Hub Bear"
         android:icon="@mipmap/ic_launcher"
         android:hasCode="true"
         android:allowBackup="true"
@@ -19,7 +19,7 @@
 
         <activity
             android:name="android.app.NativeActivity"
-            android:label="Ubear"
+            android:label="Hub Bear"
             android:exported="true"
             android:screenOrientation="portrait"
             android:launchMode="singleTask"

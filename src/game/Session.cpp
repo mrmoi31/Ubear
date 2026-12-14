@@ -175,7 +175,7 @@ void Session::openOffers()
         state_ = State::Pickup;
         const Order& o = cur();
         if (o.customer >= 0) toast(customers::name(o.customer), customers::orderLine(o.customer, customers::tier(app_.save.custCount[o.customer])), o.customer, customers::def(o.customer).color);
-        else toast("Ubear", tr(strAt(Str::Order1, o.flavor)), PORTRAIT_UBEAR, pal::blue);
+        else toast("Hub Bear", tr(strAt(Str::Order1, o.flavor)), PORTRAIT_UBEAR, pal::blue);
         app_.assets.playSfx(app_.assets.zip, 0.5f, 1.8f);
         return;
     }
@@ -197,7 +197,7 @@ void Session::startRoute()
     focus_ = nearestIndex(false);
     if (focus_ < 0) focus_ = 0;
     state_ = State::Pickup;
-    toast("Ubear", TextFormat(routeSize_ > 1 ? L("Tournée de %d commandes. Le sac est lourd, les plats refroidissent ensemble.",
+    toast("Hub Bear", TextFormat(routeSize_ > 1 ? L("Tournée de %d commandes. Le sac est lourd, les plats refroidissent ensemble.",
                                                  "Route of %d orders. The bag is heavy, and they all cool together.")
                                               : L("Une seule commande. Trajet court.", "Just one order. Short trip."),
                               routeSize_),
@@ -301,10 +301,16 @@ void Session::deliver()
             toast(customers::name(c), customers::thanksLine(c, ta), c, customers::def(c).color);
         }
         if (ta > tb) {
-            toast(TextFormat("%s : %s", customers::name(c), customers::tierName(ta)), customers::tierUpLine(c, ta), c, pal::purple, 4.2f);
+            int gift = cfg::LOYALTY_GIFT[ta];
+            s.coins += gift;
+            res_.coins += gift;
+            toast(TextFormat("%s : %s", customers::name(c), customers::tierName(ta)),
+                  TextFormat(L("%s Cadeau fidélité : +%d pièces.", "%s Loyalty gift: +%d coins."), customers::tierUpLine(c, ta), gift),
+                  c, pal::purple, 4.8f);
+            analytics::track("loyalty_tier", {analytics::num("customer", c), analytics::num("tier", ta), analytics::num("gift", gift)});
         }
     } else {
-        toast("Ubear", tr(strAt(Str::Deliv1, GetRandomValue(0, 3))), PORTRAIT_UBEAR, pal::green, 3.0f);
+        toast("Hub Bear", tr(strAt(Str::Deliv1, GetRandomValue(0, 3))), PORTRAIT_UBEAR, pal::green, 3.0f);
     }
 
     // défis du jour
@@ -340,7 +346,7 @@ void Session::fail()
     if (cur().customer >= 0) {
         toast(customers::name(cur().customer), customers::failLine(cur().customer), cur().customer, pal::red);
     } else {
-        toast("Ubear", tr(strAt(Str::Fail1, GetRandomValue(0, 2))), PORTRAIT_UBEAR, pal::red);
+        toast("Hub Bear", tr(strAt(Str::Fail1, GetRandomValue(0, 2))), PORTRAIT_UBEAR, pal::red);
     }
     alert(tr(Str::Expired), pal::red);
     app_.vibrate(200);
@@ -369,7 +375,7 @@ void Session::announceDay()
     const char* extra = day_ <= 1
         ? L("Les clients sont indulgents.", "Customers are forgiving.")
         : L("Plus loin, et ça refroidit plus vite.", "Farther away, and it cools faster.");
-    toast("Ubear", TextFormat(L("Jour %d : %d commandes. %s", "Day %d: %d orders. %s"), day_, quota_,
+    toast("Hub Bear", TextFormat(L("Jour %d : %d commandes. %s", "Day %d: %d orders. %s"), day_, quota_,
                               mood_ ? L(mood_->nameFr, mood_->nameEn) : extra),
           PORTRAIT_UBEAR, day_ <= 1 ? pal::blue : pal::red, 4.2f);
 }
@@ -438,7 +444,7 @@ void Session::checkDayEnd(float dt)
     float left = dayLength_ - weather_.elapsed();
     if (!closeWarned_ && left < 28.0f && left > 0.0f && res_.deliveries < quota_) {
         closeWarned_ = true;
-        toast("Ubear", L("Dernières secondes avant la fermeture. Accélère, Barnabé.",
+        toast("Hub Bear", L("Dernières secondes avant la fermeture. Accélère, Barnabé.",
                          "Last seconds before closing. Hurry, Barnaby."),
               PORTRAIT_UBEAR, pal::red, 3.2f);
     }
@@ -731,33 +737,33 @@ void Session::handleWeatherEvents()
             break;
         case EV_BLIZZARD_START:
             alert(L("BLIZZARD !", "BLIZZARD!"), WHITE);
-            toast("Ubear", TextFormat(L("Prime blizzard : +%d %% sur les livraisons. Le plat refroidit plus vite.",
+            toast("Hub Bear", TextFormat(L("Prime blizzard : +%d %% sur les livraisons. Le plat refroidit plus vite.",
                                         "Blizzard bonus: +%d%% on deliveries. Food cools faster."),
                                       (int)std::lround((cfg::BLIZZARD_REWARD_MULT - 1.0f) * 100)), PORTRAIT_UBEAR, pal::blue, 4.0f);
             break;
         case EV_BLIZZARD_END:
             res_.blizzards++;
             s.blizzardsSurvived++;
-            toast("Ubear", L("Le blizzard se calme. Barnabé est toujours debout. Enfin, sur ses rollers.",
+            toast("Hub Bear", L("Le blizzard se calme. Barnabé est toujours debout. Enfin, sur ses rollers.",
                              "The blizzard calms down. Barnaby is still standing. Well, on his skates."), PORTRAIT_UBEAR, pal::green);
             break;
         case EV_NIGHT:
-            toast("Ubear", L("La nuit tombe sur Glagla-sur-Mer. Suivez la flèche.",
+            toast("Hub Bear", L("La nuit tombe sur Glagla-sur-Mer. Suivez la flèche.",
                              "Night falls over Glagla-sur-Mer. Follow the arrow."), PORTRAIT_UBEAR, pal::purple);
             break;
         case EV_DAWN:
-            toast("Ubear", L("Le soleil se lève. Personne n'a dormi.", "The sun rises. Nobody slept."), PORTRAIT_UBEAR, pal::gold);
+            toast("Hub Bear", L("Le soleil se lève. Personne n'a dormi.", "The sun rises. Nobody slept."), PORTRAIT_UBEAR, pal::gold);
             break;
         case EV_AURORA_START:
             s.auroras++;
             alert(L("AURORE BORÉALE", "NORTHERN LIGHTS"), Color{120, 255, 180, 255});
-            toast("Ubear", TextFormat(L("Aurore boréale ! Pourboires x%d tant qu'elle brille.",
+            toast("Hub Bear", TextFormat(L("Aurore boréale ! Pourboires x%d tant qu'elle brille.",
                                         "Northern lights! Tips x%d while they shine."), (int)cfg::AURORA_REWARD_MULT),
                   PORTRAIT_UBEAR, pal::green, 4.0f);
             app_.vibrate(80);
             break;
         case EV_AURORA_END:
-            toast("Ubear", L("L'aurore s'efface. Les pourboires redeviennent raisonnables.",
+            toast("Hub Bear", L("L'aurore s'efface. Les pourboires redeviennent raisonnables.",
                              "The aurora fades. Tips are back to reasonable."), PORTRAIT_UBEAR, pal::grey);
             break;
         }
@@ -849,6 +855,9 @@ void Session::drawWorld()
 {
     Assets& a = app_.assets;
     world_.draw();
+    Vector2 v0 = GetScreenToWorld2D({0, 0}, cam_);
+    Vector2 v1 = GetScreenToWorld2D({(float)GetScreenWidth(), (float)GetScreenHeight()}, cam_);
+    world_.drawWaves({v0.x, v0.y, v1.x - v0.x, v1.y - v0.y}, time_);
     weather_.drawGroundZones();
 
     Vector2 tgt = target();
@@ -1048,7 +1057,7 @@ void Session::drawChoice()
         float pay = (cfg::REWARD_BASE + o.distance * cfg::REWARD_PER_PX) * cfg::dayPay(day_) * bonus_.tip * (mood_ ? mood_->pay : 1.0f);
         if (o.customer >= 0) pay *= customers::tipMult(o.customer, app_.save.custCount[o.customer]);
         ui.coinIcon({r.x + r.width * 0.5f - 46, r.y + 204}, 16);
-        ui.text(TextFormat("~%d", std::max(1, (int)std::lround(pay))), r.x + r.width * 0.5f - 22, r.y + 188, 28, pal::ink);
+        ui.text(TextFormat("%d", std::max(1, (int)std::lround(pay))), r.x + r.width * 0.5f - 22, r.y + 188, 28, pal::ink);
     }
     const char* label = sel > 1 ? TextFormat(L("Tournée ×%d", "Route ×%d"), sel)
                        : sel == 1 ? L("Prendre cette commande", "Take this order")

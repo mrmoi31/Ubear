@@ -8,6 +8,7 @@ public:
     void generate();
     void unload();
     void draw() const;
+    void drawWaves(Rectangle view, float time) const;   // vaguelettes animées sur la mer visible
 
     float waterAt(Vector2 p) const;                 // 0 = glace, 1 = eau profonde
     bool  inWater(Vector2 p) const { return waterAt(p) > 0.3f; }
@@ -20,5 +21,6 @@ public:
 private:
     int                n_ = 0;
     std::vector<float> water_;
+    unsigned           seed_ = 1;
     Texture2D          tex_{};
 };

@@ -63,7 +63,7 @@ elseif(IOS_BUILD)
     target_compile_options(ubear PRIVATE -Wall -Wno-format-security)
     set_target_properties(ubear PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/ios/Info.plist
-        MACOSX_BUNDLE_BUNDLE_NAME "Ubear"
+        MACOSX_BUNDLE_BUNDLE_NAME "Hub Bear"
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.ubear.game"
         XCODE_ATTRIBUTE_PRODUCT_BUNDLE_IDENTIFIER "com.ubear.game"
         XCODE_ATTRIBUTE_TARGETED_DEVICE_FAMILY "1,2"

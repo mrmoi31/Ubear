@@ -1,7 +1,7 @@
 # =============================================================================
-# codemagic.yaml - Ubear iOS : CMake + Xcode, pas Flutter.
+# codemagic.yaml - Hub Bear iOS + Android : CMake + Xcode / Gradle, pas Flutter.
 #
-# Ce fichier doit être placé à la RACINE du dépôt Ubear,
+# Ce fichier doit être placé à la RACINE du dépôt du jeu,
 # sur la branche principale, puis il faut cliquer sur
 # "Check for configuration files" dans Codemagic.
 #
@@ -12,7 +12,7 @@
 
 workflows:
   ubear-ios:
-    name: Ubear iOS
+    name: Hub Bear iOS
 
     # "Max build duration" de l'éditeur : 60 minutes.
     max_build_duration: 60
@@ -33,7 +33,7 @@ workflows:
       app_store_connect: codemagic api key app store admin
 
     environment:
-      # Versions pour Ubear (CMake, pas Flutter).
+      # Versions pour Hub Bear (CMake, pas Flutter).
       xcode: latest        # "Latest (26.6)"
 
       # Variables utilisées par les scripts.
@@ -188,10 +188,10 @@ workflows:
     #       failure: true
 
   # ===========================================================================
-  # Ubear Android : Gradle (android/), AAB signé envoyé sur Google Play.
+  # Hub Bear Android : Gradle (android/), AAB signé envoyé sur Google Play.
   # ===========================================================================
   ubear-android:
-    name: Ubear Android
+    name: Hub Bear Android
     max_build_duration: 60
     # Même machine que le workflow iOS (linux_x2 non inclus dans l'offre Codemagic actuelle)
     instance_type: mac_mini_m2
@@ -221,7 +221,9 @@ workflows:
         - google_play
 
       vars:
-        PACKAGE_NAME: com.ubear.game
+        # applicationId de android/app/build.gradle. Définitif une fois envoyé sur Play :
+        # l'appli Play Console doit avoir reçu son premier AAB avec ce nom.
+        PACKAGE_NAME: hubbear.ledopi.fr
 
     # Accélère les builds suivants (dépendances Gradle, NDK et CMake installés par Gradle)
     cache:
@@ -244,11 +246,12 @@ workflows:
 
       # NUMERO DE VERSION : Google Play refuse un versionCode déjà envoyé.
       # On reprend le plus grand numéro présent sur Play et on ajoute 1.
-      # Aucun build encore sur Play (premier envoi) : on part de 1.
+      # Aucun build encore sur Play, ou lecture impossible : on part de 1.
+      # L'erreur Google reste affichée dans le log (identifiants faux = envoi refusé à la fin).
       - name: Numéro de version
         script: |
           set -e
-          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME" 2>/dev/null) || LATEST=0
+          LATEST=$(google-play get-latest-build-number --package-name "$PACKAGE_NAME") || LATEST=0
           NEW=$((LATEST + 1))
           echo "VERSION_CODE=$NEW" >> "$CM_ENV"
           echo "versionCode : $LATEST -> $NEW"

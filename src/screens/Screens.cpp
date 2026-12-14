@@ -117,8 +117,8 @@ void drawAdOverlay(App& app)
 struct StoryPage { const char* fr; const char* en; int art; };
 
 static const StoryPage STORY[] = {
-    {"Sur la banquise de Glagla-sur-Mer, la seule application de livraison qui fonctionne par -40 °C s'appelle Ubear.",
-     "On the ice floe of Glagla-sur-Mer, the only delivery app that works at -40 °C is called Ubear.", 0},
+    {"Sur la banquise de Glagla-sur-Mer, la seule application de livraison qui fonctionne par -40 °C s'appelle Hub Bear.",
+     "On the ice floe of Glagla-sur-Mer, the only delivery app that works at -40 °C is called Hub Bear.", 0},
     {"Son unique coursier : Barnabé. Ours polaire, 8 ans, 450 kg, quatre rollers « empruntés » au vestiaire de la patinoire.",
      "Its only courier: Barnaby. Polar bear, 8 years old, 450 kg, four skates \"borrowed\" from the ice rink locker room.", 1},
     {"Problème : Barnabé n'a jamais appris à freiner. Chaque coin de l'écran est une patte. Chaque poussée propulse ET fait tourner.",
@@ -385,7 +385,7 @@ void screenCustomers(App& app)
     title(app, L("Carnet de clients", "Customer book"), cfg::SAFE_TOP + 110);
 
     Rectangle area = {0, cfg::SAFE_TOP + 190, ui.W, ui.H - cfg::SAFE_TOP - 210};
-    const float cardH = 250, gap = 20;
+    const float cardH = 290, gap = 20;
     float off = scrollArea(app, area, CUSTOMER_COUNT * (cardH + gap));
     Rectangle sc = ui.toScreen(area);
     BeginScissorMode((int)sc.x, (int)sc.y, (int)sc.width, (int)sc.height);
@@ -404,6 +404,19 @@ void screenCustomers(App& app)
         ui.bar({card.x + 24, card.y + 166, card.width - 220, 20}, prog, customers::def(i).color, Color{220, 228, 240, 255});
         ui.text(next > 0 ? TextFormat("%d / %d", n, next) : TextFormat("%d", n), card.x + card.width - 24, card.y + 160, 28, pal::soft, Align::Right);
 
+        // fidélité : bonus de pourboire actuel + cadeau du prochain palier
+        const char* bonus = i == CU_YETI && n < cfg::YETI_PATIENCE
+            ? L("Pourboire : jamais.", "Tips: never.")
+            : TextFormat(L("Pourboire fidélité +%d %%", "Loyalty tip +%d%%"), (int)std::lround(tr_ * cfg::LOYALTY_TIP_PER_TIER * 100));
+        ui.text(bonus, card.x + 24, card.y + 198, 24, pal::purple);
+        if (next > 0) {
+            const char* gift = TextFormat("+%d", cfg::LOYALTY_GIFT[tr_ + 1]);
+            float gx = card.x + card.width - 24 - ui.measure(gift, 26).x;
+            ui.text(gift, gx, card.y + 196, 26, shade(pal::gold, 0.8f));
+            ui.coinIcon({gx - 20, card.y + 210}, 13);
+            ui.text(L("Prochain cadeau", "Next gift"), gx - 40, card.y + 198, 24, pal::soft, Align::Right);
+        }
+
         std::string quote;
         if (n == 0) quote = L("Pas encore livré. Il paraît que c'est quelqu'un.", "Not delivered yet. Supposedly quite a character.");
         else if (i == CU_YETI && n < cfg::YETI_PATIENCE)
@@ -413,7 +426,7 @@ void screenCustomers(App& app)
         else if (i == CU_YETI)
             quote = L("Le yéti te connaît. Il grogne un peu moins.", "The yeti knows you. He grunts a little less.");
         else quote = TextFormat("« %s »", customers::thanksLine(i, tr_));
-        ui.textBox(quote.c_str(), {card.x + 24, card.y + 196, card.width - 48, 50}, 25, pal::ink);
+        ui.textBox(quote.c_str(), {card.x + 24, card.y + 236, card.width - 48, 50}, 25, pal::ink);
     }
     EndScissorMode();
 }
@@ -725,7 +738,7 @@ void screenConsent(App& app)
     }
     Rectangle p = {40, ui.H * 0.18f, ui.W - 80, 640};
     ui.panel(p, pal::panel, 0.06f);
-    ui.text(L("Aide-nous à améliorer Ubear", "Help us improve Ubear"), ui.W * 0.5f, p.y + 36, 38, pal::ink, Align::Center);
+    ui.text(L("Aide-nous à améliorer Hub Bear", "Help us improve Hub Bear"), ui.W * 0.5f, p.y + 36, 38, pal::ink, Align::Center);
     ui.textBox(L("Peut-on envoyer des statistiques de jeu anonymes (durée des parties, achats dans la boutique, "
                  "pubs regardées) ? Aucune donnée personnelle, aucun compte. Tu peux changer d'avis à tout moment dans les Options.",
                  "Can we send anonymous gameplay statistics (session length, shop purchases, ads watched)? "
@@ -799,7 +812,7 @@ void screenSettings(App& app)
             app.confirmReset = true;
         }
     }
-    ui.text(TextFormat("UBear v%s", cfg::VERSION), ui.W * 0.5f, std::max(ui.H - 70, p.y + p.height + 16), 26, Fade(pal::ink, 0.6f), Align::Center);
+    ui.text(TextFormat("Hub Bear v%s", cfg::VERSION), ui.W * 0.5f, std::max(ui.H - 70, p.y + p.height + 16), 26, Fade(pal::ink, 0.6f), Align::Center);
 }
 
 // ---------------------------------------------------------------------------
@@ -847,8 +860,8 @@ void screenResults(App& app)
                                       "Every order made it. Barnaby can finally sit down.")
                      : r.timeUp ? L("La fermeture a sonné avant la fin des commandes. Demain sera plus dur.",
                                     "Closing time came first. Tomorrow will be tougher.")
-                     : r.deliveries == 0 ? L("Ubear ne licencie jamais. Il n'a qu'un seul livreur.",
-                                             "Ubear never fires anyone. It only has one courier.")
+                     : r.deliveries == 0 ? L("Hub Bear ne licencie jamais. Il n'a qu'un seul livreur.",
+                                             "Hub Bear never fires anyone. It only has one courier.")
                      : L("Barnabé rentre dormir. Les pièces de la journée sont à lui.",
                          "Barnaby goes to sleep. Today's coins are his.");
     ui.textBox(quip, {40, p.y + p.height + 8, ui.W - 80, 64}, 24, WHITE, Align::Center);

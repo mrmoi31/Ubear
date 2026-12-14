@@ -159,6 +159,9 @@ constexpr float AURORA_REWARD_MULT   = 2.0f;              // pourboires doublés
 constexpr float REGULAR_CHANCE = 0.65f;                   // part des commandes passées par un habitué
 constexpr int   YETI_PATIENCE  = 50;                      // livraisons avant le premier pourboire du yéti
 constexpr int   YETI_BIG_TIP   = 2500;
+// Fidélité (paliers 0..4 de Customers) : pourboire +5 % par palier, cadeau Hub Bear au passage d'un palier.
+constexpr float LOYALTY_TIP_PER_TIER = 0.05f;
+constexpr int   LOYALTY_GIFT[5]      = {0, 40, 120, 300, 800};
 
 // ---- Défis quotidiens -----------------------------------------------------
 constexpr int   CHALLENGE_ALL_BONUS = 100;                // bonus quand les 3 défis du jour sont faits

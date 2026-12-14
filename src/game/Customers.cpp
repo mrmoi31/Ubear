@@ -99,7 +99,7 @@ static const char* TIER_UP[CUSTOMER_COUNT][customers::TIER_COUNT][2] = {
      {"Pénélope t'a ajouté à ses contacts favoris.", "Penelope added you to her favourite contacts."},
      {"Pénélope a programmé une réunion récurrente « Barnabé ».", "Penelope set up a recurring \"Barnaby\" meeting."},
      {"Pénélope t'envoie des emojis poisson.", "Penelope sends you fish emojis."},
-     {"Pénélope t'a nommé employé du mois. Elle ne travaille pas chez Ubear.", "Penelope named you employee of the month. She doesn't work at Ubear."}},
+     {"Pénélope t'a nommé employé du mois. Elle ne travaille pas chez Hub Bear.", "Penelope named you employee of the month. She doesn't work at Hub Bear."}},
     {{"", ""},
      {"Gérard connaît ton prénom. Il ne l'utilise pas.", "Gerard knows your name. He doesn't use it."},
      {"Gérard t'a fait un signe de nageoire.", "Gerard waved a flipper at you."},
@@ -158,7 +158,7 @@ const char* customers::yetiBigTipLine()
 float customers::tipMult(int id, int before)
 {
     if (id == CU_YETI && before + 1 < cfg::YETI_PATIENCE) return 0.0f;
-    return DEFS[id].tipMult;
+    return DEFS[id].tipMult * (1.0f + cfg::LOYALTY_TIP_PER_TIER * tier(before));
 }
 
 // ---------------------------------------------------------------------------

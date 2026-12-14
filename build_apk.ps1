@@ -1,6 +1,6 @@
 # Construit le jeu Android avec Gradle (android/) :
-#   UBear.apk : installable directement sur un téléphone (adb install -r UBear.apk)
-#   UBear.aab : à envoyer sur la Google Play Console
+#   HubBear.apk : installable directement sur un téléphone (adb install -r HubBear.apk)
+#   HubBear.aab : à envoyer sur la Google Play Console
 # Signature : android/keystore.properties (clé d'upload), sinon clé de debug.
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
@@ -25,8 +25,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "Echec Gradle ($LASTEXITCODE)" }
 } finally { Pop-Location }
 
-Copy-Item "$root\android\app\build\outputs\apk\release\app-release.apk" "$root\UBear.apk" -Force
-Copy-Item "$root\android\app\build\outputs\bundle\release\app-release.aab" "$root\UBear.aab" -Force
-foreach ($f in "UBear.apk", "UBear.aab") {
+Copy-Item "$root\android\app\build\outputs\apk\release\app-release.apk" "$root\HubBear.apk" -Force
+Copy-Item "$root\android\app\build\outputs\bundle\release\app-release.aab" "$root\HubBear.aab" -Force
+foreach ($f in "HubBear.apk", "HubBear.aab") {
     Write-Host "$f pret : $root\$f ($([math]::Round((Get-Item "$root\$f").Length / 1MB, 1)) Mo)"
 }
