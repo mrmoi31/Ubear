@@ -13,7 +13,7 @@ static float smooth01(float a, float b, float x)
     return t * t * (3.0f - 2.0f * t);
 }
 
-enum { PK_WIND = 0, PK_HAIL };
+enum { PK_WIND = 0, PK_HAIL, PK_SPLASH };   // grêle : impact de grêlon ; pluie : éclaboussure
 
 void Weather::generate()
 {
@@ -226,8 +226,8 @@ void Weather::update(float dt, Rectangle view, bool eventsEnabled)
 
 void Weather::spawnParticles(Rectangle view)
 {
-    int wind = 0, hail = 0;
-    for (auto& p : parts_) (p.kind == PK_WIND ? wind : hail)++;
+    int wind = 0, hail = 0, splash = 0;
+    for (auto& p : parts_) (p.kind == PK_WIND ? wind : p.kind == PK_HAIL ? hail : splash)++;
     float bl = blizzard();
     int windTarget = 14 + (int)(18 * bl);
     for (int k = 0; k < 6 && wind < windTarget; k++) {
@@ -245,6 +245,14 @@ void Weather::spawnParticles(Rectangle view)
         float life = rnd(0.35f, 0.6f);
         parts_.push_back({p, {0, 0}, life, life, rnd(5.0f, 9.0f), PK_HAIL});
         hail++;
+    }
+    // orage : la pluie accompagne la grêle
+    for (int k = 0; k < 8 && splash < 60; k++) {
+        Vector2 p = {rnd(view.x, view.x + view.width), rnd(view.y, view.y + view.height)};
+        if (mask(WZ_HAIL, p) < 0.5f) continue;
+        float life = rnd(0.3f, 0.45f);
+        parts_.push_back({p, {0, 0}, life, life, rnd(0.7f, 1.1f), PK_SPLASH});
+        splash++;
     }
 }
 
@@ -296,17 +304,11 @@ void Weather::drawParticles(const Assets& a) const
             DrawTexturePro(a.wind, {0, 0, (float)a.wind.width, (float)a.wind.height}, {p.pos.x, p.pos.y, w, h},
                            {w * 0.5f, h * 0.5f}, ang, Fade(WHITE, alpha));
         } else {
-            // grêlon qui tombe en diagonale puis rebondit
-            float fall = std::max(0.0f, 1.0f - t / 0.7f);
-            Vector2 at = {p.pos.x + fall * 60.0f, p.pos.y - fall * 160.0f};
-            if (fall > 0.0f) {
-                DrawLineEx({at.x + 18, at.y - 46}, at, 3.0f, Fade(WHITE, 0.5f));
-                DrawCircleV(at, p.size, Color{235, 240, 255, 230});
-            } else {
-                float k = (t - 0.7f) / 0.3f;
-                DrawCircleV({p.pos.x, p.pos.y + 4}, p.size * 0.8f, Fade(Color{80, 90, 120, 255}, 0.25f * (1 - k)));
-                DrawCircleV({p.pos.x, p.pos.y - std::sin(k * PI) * 18.0f}, p.size * 0.8f, Fade(Color{235, 240, 255, 255}, 1 - k));
-            }
+            // impact de grêlon ou éclaboussure de pluie : les 5 images défilent sur la durée de vie
+            const Texture2D* fx = p.kind == PK_HAIL ? a.hailHitFx : a.splashFx;
+            const Texture2D& tex = fx[std::min(Assets::WX_FRAMES - 1, (int)(t * Assets::WX_FRAMES))];
+            float s = p.kind == PK_HAIL ? p.size * 11.0f : p.size * 110.0f;
+            DrawTexturePro(tex, {0, 0, (float)tex.width, (float)tex.height}, {p.pos.x, p.pos.y, s, s}, {s * 0.5f, s * 0.5f}, 0, WHITE);
         }
     }
 }

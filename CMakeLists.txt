@@ -49,6 +49,33 @@ elseif(IOS_BUILD)
         "-framework AudioToolbox" "-framework AVFoundation" "-framework CoreAudio"
         "-framework Security" "-framework UserNotifications" "-framework StoreKit" m)
 
+    # AdMob (code dans rcore_ios.m) : SDK Google téléchargé ici, à la configuration.
+    # Zips des paquets Swift officiels de Google, version figée, SHA-256 vérifié.
+    # Frameworks statiques : rien à embarquer dans l'app.
+    function(ubear_admob_framework name zip sha)
+        set(dir ${CMAKE_BINARY_DIR}/admob)
+        if(NOT EXISTS ${dir}/${name}.xcframework)
+            file(DOWNLOAD https://dl.google.com/googleadmobadssdk/${zip} ${dir}/${name}.zip
+                 EXPECTED_HASH SHA256=${sha} STATUS st)
+            list(GET st 0 code)
+            if(NOT code EQUAL 0)
+                message(FATAL_ERROR "SDK AdMob : téléchargement de ${name} impossible (${st})")
+            endif()
+            file(ARCHIVE_EXTRACT INPUT ${dir}/${name}.zip DESTINATION ${dir})
+        endif()
+        # shortcut: tranche appareil (ios-arm64) seulement, donc pas de build simulateur ; passer à l'xcframework complet si besoin.
+        set(slice ${dir}/${name}.xcframework/ios-arm64)
+        target_compile_options(raylib PRIVATE -F${slice})
+        target_link_libraries(raylib PUBLIC -F${slice} "-framework ${name}")
+    endfunction()
+    ubear_admob_framework(GoogleMobileAds 9721b8258709181c/googlemobileadsios-spm-13.13.0.zip
+        9721b8258709181c07ccb886f1acb60d2675e56992f70ef0780161ef2cee555b)
+    ubear_admob_framework(UserMessagingPlatform 90fe6bf3b0f4ce0d/googleusermessagingplatformios-spm-3.1.0.zip
+        90fe6bf3b0f4ce0d0199628c0871de58b6f673375148b98d52348aecc86db231)
+    # Les autres frameworks système viennent des liens automatiques du SDK ; JavaScriptCore n'y est pas.
+    # -ObjC : demandé par Google pour charger les catégories Objective-C du SDK.
+    target_link_libraries(raylib PUBLIC "-framework JavaScriptCore" "-framework WebKit" -ObjC)
+
     file(GLOB_RECURSE UBEAR_ASSETS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/*)
     add_executable(ubear MACOSX_BUNDLE ${GAME_SOURCES} ${UBEAR_ASSETS} ${CMAKE_SOURCE_DIR}/ios/Assets.xcassets)
     foreach(asset ${UBEAR_ASSETS})
@@ -71,7 +98,11 @@ elseif(IOS_BUILD)
         XCODE_ATTRIBUTE_SUPPORTED_PLATFORMS "iphoneos iphonesimulator"
         XCODE_ATTRIBUTE_SKIP_INSTALL "NO"
         XCODE_ATTRIBUTE_INSTALL_PATH "$(LOCAL_APPS_DIR)"
-        XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon")
+        XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
+        # GoogleMobileAds contient du Swift, l'app non : chemins des bibliothèques Swift pour l'éditeur de liens
+        # (bibliothèques de compatibilité dans la toolchain, runtime fourni par iOS dans /usr/lib/swift).
+        XCODE_ATTRIBUTE_LIBRARY_SEARCH_PATHS "$(inherited) $(SDKROOT)/usr/lib/swift $(TOOLCHAIN_DIR)/usr/lib/swift/$(PLATFORM_NAME)"
+        XCODE_ATTRIBUTE_LD_RUNPATH_SEARCH_PATHS "/usr/lib/swift @executable_path/Frameworks")
 else()
     add_library(raylib STATIC ${RAYLIB_SOURCES} ${RL}/rglfw.c)
     target_compile_definitions(raylib PUBLIC PLATFORM_DESKTOP GRAPHICS_API_OPENGL_33)

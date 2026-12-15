@@ -34,10 +34,17 @@ void Assets::load()
     for (int i = 0; i < CUSTOMER_COUNT; i++) homes[i] = loadSmooth(HOME_FILES[i]);
     logo       = loadSmooth("Logo.png");
     wind       = loadSmooth("Wind.png");
-    rain       = loadSmooth("Rain.png");
-    fog[0]     = loadSmooth("Fog1.png");
-    fog[1]     = loadSmooth("Fog2.png");
-    fog[2]     = loadSmooth("Fog3.png");
+    for (int i = 0; i < WX_FRAMES; i++) {
+        // calques plein écran affichés à peu près à leur taille : pas de mipmaps
+        rainFx[i]    = loadSmooth(TextFormat("meteo/pluie/pluie_%02d.png", i), false);
+        hailFx[i]    = loadSmooth(TextFormat("meteo/grele/tile_grele_%02d.png", i), false);
+        fogFx[i]     = loadSmooth(TextFormat("meteo/brouillard/tile_brouillard_%02d.png", i), false);
+        splashFx[i]  = loadSmooth(TextFormat("meteo/eclaboussure/eclaboussure_%02d.png", i));
+        hailHitFx[i] = loadSmooth(TextFormat("meteo/impact_grele/impact_grele_%02d.png", i));
+        // motifs répétés sur tout l'écran (512 px : puissance de 2, répétition permise en GLES2)
+        SetTextureWrap(hailFx[i], TEXTURE_WRAP_REPEAT);
+        SetTextureWrap(fogFx[i], TEXTURE_WRAP_REPEAT);
+    }
     particle   = loadSmooth("Particle.png");
     iceTex     = loadSmooth("BanquiseBlanche.png");
     blizzard   = loadSmooth("Blizzard.png");
@@ -202,9 +209,10 @@ void Assets::unload()
     UnloadTexture(body); UnloadTexture(arrow);
     UnloadTexture(restaurant); UnloadTexture(igloo); UnloadTexture(logo);
     for (auto& h : homes) if (h.id) UnloadTexture(h);
-    UnloadTexture(wind); UnloadTexture(rain); UnloadTexture(particle); UnloadTexture(iceTex);
+    UnloadTexture(wind); UnloadTexture(particle); UnloadTexture(iceTex);
     UnloadTexture(blizzard); UnloadTexture(light);
-    for (auto& f : fog) UnloadTexture(f);
+    for (auto* fx : {rainFx, hailFx, fogFx, splashFx, hailHitFx})
+        for (int i = 0; i < WX_FRAMES; i++) UnloadTexture(fx[i]);
     if (font.texture.id != GetFontDefault().texture.id) UnloadFont(font);
     if (audioReady) {
         UnloadMusicStream(music);

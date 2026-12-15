@@ -9,6 +9,8 @@
 #import <QuartzCore/CAEAGLLayer.h>
 #import <UserNotifications/UserNotifications.h>
 #import <StoreKit/StoreKit.h>
+#import <GoogleMobileAds/GoogleMobileAds.h>
+#import <UserMessagingPlatform/UserMessagingPlatform.h>
 #import <dlfcn.h>
 
 extern void ubear_ios_init(void);
@@ -345,6 +347,154 @@ void IosIapFinish(const char *token)
 void IosIapRestore(void)
 {
     if (ubearStore != nil) [[SKPaymentQueue defaultQueue] restoreCompletedTransactions];
+}
+
+// ---------------------------------------------------------------------------
+// Publicités AdMob, même logique que Ads.java :
+// 1. consentement RGPD de Google (UMP), réglé dans la console AdMob ;
+// 2. préchargement d'une interstitielle et d'une récompensée, rechargées après chaque affichage.
+// Tout tourne sur le thread principal, comme la boucle de jeu (CADisplayLink).
+// Événements lus par IosAdsPoll = ordre de platform::AdEvent::Kind :
+// 0 récompense, 1 fermée, 2 échec (aucune pub prête), 3 ouverte.
+// ---------------------------------------------------------------------------
+@interface UbearAds : NSObject <GADFullScreenContentDelegate>
+@property (nonatomic, strong) NSMutableArray<NSNumber *> *events;
+@property (nonatomic, copy) NSString *interId;
+@property (nonatomic, copy) NSString *rewardId;
+@property (nonatomic, strong) GADInterstitialAd *inter;
+@property (nonatomic, strong) GADRewardedAd *rewarded;
+@property (nonatomic, strong) id showing;   // pub à l'écran, gardée en vie jusqu'à sa fermeture
+@property (nonatomic) BOOL initialized, loadingInter, loadingReward;
+@end
+
+@implementation UbearAds
+- (void)push:(int)kind
+{
+    @synchronized (self) { [self.events addObject:@(kind)]; }
+}
+- (void)initIfAllowed
+{
+    if (self.initialized || !UMPConsentInformation.sharedInstance.canRequestAds) return;
+    self.initialized = YES;
+    [GADMobileAds.sharedInstance startWithCompletionHandler:^(GADInitializationStatus *status) {
+        (void)status;
+        dispatch_async(dispatch_get_main_queue(), ^{ [self loadInter]; [self loadReward]; });
+    }];
+}
+- (void)loadInter
+{
+    if (self.inter != nil || self.loadingInter) return;
+    self.loadingInter = YES;
+    [GADInterstitialAd loadWithAdUnitID:self.interId request:[GADRequest request]
+                      completionHandler:^(GADInterstitialAd *ad, NSError *error) {
+        (void)error;
+        self.loadingInter = NO;
+        self.inter = ad;
+        if (ad == nil)   // pas de réseau ou pas de pub : nouvel essai dans 60 s
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(60 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self loadInter]; });
+    }];
+}
+- (void)loadReward
+{
+    if (self.rewarded != nil || self.loadingReward) return;
+    self.loadingReward = YES;
+    [GADRewardedAd loadWithAdUnitID:self.rewardId request:[GADRequest request]
+                  completionHandler:^(GADRewardedAd *ad, NSError *error) {
+        (void)error;
+        self.loadingReward = NO;
+        self.rewarded = ad;
+        if (ad == nil)
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(60 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self loadReward]; });
+    }];
+}
+- (void)show:(BOOL)reward
+{
+    UIViewController *root = g_window.rootViewController;
+    if (reward && self.rewarded != nil) {
+        GADRewardedAd *ad = self.rewarded;
+        self.rewarded = nil;
+        self.showing = ad;
+        ad.fullScreenContentDelegate = self;
+        [ad presentFromRootViewController:root userDidEarnRewardHandler:^{ [self push:0]; }];
+        [self loadReward];
+    } else if (!reward && self.inter != nil) {
+        GADInterstitialAd *ad = self.inter;
+        self.inter = nil;
+        self.showing = ad;
+        ad.fullScreenContentDelegate = self;
+        [ad presentFromRootViewController:root];
+        [self loadInter];
+    } else {
+        [self push:2];
+        if (self.initialized) { if (reward) [self loadReward]; else [self loadInter]; }
+    }
+}
+- (void)adWillPresentFullScreenContent:(id<GADFullScreenPresentingAd>)ad
+{
+    (void)ad;
+    [self push:3];
+}
+- (void)ad:(id<GADFullScreenPresentingAd>)ad didFailToPresentFullScreenContentWithError:(NSError *)error
+{
+    (void)ad; (void)error;
+    self.showing = nil;
+    [self push:2];
+}
+- (void)adDidDismissFullScreenContent:(id<GADFullScreenPresentingAd>)ad
+{
+    (void)ad;
+    self.showing = nil;
+    // Léger délai : la récompense peut être signalée juste après la fermeture.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{ [self push:1]; });
+}
+@end
+
+static UbearAds *ubearAds = nil;
+
+void IosAdsStart(const char *interstitialId, const char *rewardedId)
+{
+    if (ubearAds != nil) return;
+    ubearAds = [[UbearAds alloc] init];
+    ubearAds.events = [NSMutableArray array];
+    ubearAds.interId = [NSString stringWithUTF8String:interstitialId];
+    ubearAds.rewardId = [NSString stringWithUTF8String:rewardedId];
+    [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:[[UMPRequestParameters alloc] init]
+        completionHandler:^(NSError *error) {
+            if (error != nil) { [ubearAds initIfAllowed]; return; }
+            [UMPConsentForm loadAndPresentIfRequiredFromViewController:g_window.rootViewController
+                completionHandler:^(NSError *formError) { (void)formError; [ubearAds initIfAllowed]; }];
+        }];
+    [ubearAds initIfAllowed];   // consentement déjà donné à un lancement précédent : pas besoin d'attendre
+}
+
+void IosAdsShow(int rewarded)
+{
+    if (ubearAds != nil) [ubearAds show:rewarded != 0];
+}
+
+int IosAdsPoll(void)
+{
+    if (ubearAds == nil) return -1;
+    NSNumber *e;
+    @synchronized (ubearAds) {
+        if (ubearAds.events.count == 0) return -1;
+        e = ubearAds.events.firstObject;
+        [ubearAds.events removeObjectAtIndex:0];
+    }
+    return e.intValue;
+}
+
+// RGPD : le joueur doit pouvoir revoir son choix ; vrai si Google l'exige (UE).
+int IosAdsPrivacyRequired(void)
+{
+    return ubearAds != nil && UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus
+        == UMPPrivacyOptionsRequirementStatusRequired;
+}
+
+void IosAdsPrivacyForm(void)
+{
+    [UMPConsentForm presentPrivacyOptionsFormFromViewController:g_window.rootViewController
+        completionHandler:^(NSError *error) { (void)error; [ubearAds initIfAllowed]; }];
 }
 
 int IosOtherMusicPlaying(void)

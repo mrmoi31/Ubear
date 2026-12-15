@@ -21,7 +21,9 @@ Get-ChildItem "$root\assets" -Recurse -Filter "ubear_save*.txt" | Remove-Item -F
 
 Push-Location "$root\android"
 try {
+    $ErrorActionPreference = "Continue"   # javac/Gradle écrivent leurs avertissements sur stderr : seul le code de sortie compte
     & .\gradlew.bat --no-daemon assembleRelease bundleRelease
+    $ErrorActionPreference = "Stop"
     if ($LASTEXITCODE -ne 0) { throw "Echec Gradle ($LASTEXITCODE)" }
 } finally { Pop-Location }
 

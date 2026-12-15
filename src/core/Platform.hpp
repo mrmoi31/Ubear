@@ -28,6 +28,18 @@ bool iapPoll(IapEvent& e);
 void iapFinish(const std::string& token, bool consumable);   // après crédit + sauvegarde
 void iapRestore();
 
+// Publicités : AdMob (Ads.java sur Android, rcore_ios.m sur iOS), avec le consentement RGPD de Google (UMP).
+// PC : pub simulée (1,5 s, récompense donnée). Les résultats arrivent par adsPoll().
+struct AdEvent {
+    // Reward : regardée jusqu'au bout ; Failed : aucune pub prête ; Opened : pub à l'écran (iOS seulement).
+    enum Kind { Reward, Closed, Failed, Opened } kind = Failed;   // ordre utilisé par rcore_ios.m
+};
+void adsStart(const char* interstitialId, const char* rewardedId);   // consentement puis préchargement
+void adsShow(bool rewarded);
+bool adsPoll(AdEvent& e);
+bool adsPrivacyRequired();   // RGPD : le joueur doit pouvoir revoir son choix (bouton dans Options)
+void adsPrivacyForm();
+
 // Faux si une autre appli joue de la musique (Spotify, Deezer, appel…).
 void initAudioFocus();
 bool allowGameMusic();

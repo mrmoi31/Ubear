@@ -287,6 +287,68 @@ void platform::iapRestore()
     });
 }
 
+namespace {
+jclass adsClass = nullptr;
+template <class F> void withAds(F f) { withAppClass(adsClass, "com.ubear.game.Ads", f); }
+}
+
+void platform::adsStart(const char* interstitialId, const char* rewardedId)
+{
+    withAds([&](JNIEnv* env, jobject activity) {
+        jmethodID m = env->GetStaticMethodID(adsClass, "start", "(Landroid/app/Activity;Ljava/lang/String;Ljava/lang/String;)V");
+        if (!m) return;
+        jstring a = jstr(env, interstitialId), b = jstr(env, rewardedId);
+        env->CallStaticVoidMethod(adsClass, m, activity, a, b);
+        env->DeleteLocalRef(a);
+        env->DeleteLocalRef(b);
+    });
+}
+
+void platform::adsShow(bool rewarded)
+{
+    withAds([&](JNIEnv* env, jobject) {
+        jmethodID m = env->GetStaticMethodID(adsClass, "show", "(Z)V");
+        if (m) env->CallStaticVoidMethod(adsClass, m, (jboolean)rewarded);
+    });
+}
+
+bool platform::adsPoll(AdEvent& e)
+{
+    if (!adsClass) return false;
+    bool got = false;
+    withAds([&](JNIEnv* env, jobject) {
+        static jmethodID m = env->GetStaticMethodID(adsClass, "poll", "()Ljava/lang/String;");
+        if (!m) return;
+        jstring js = (jstring)env->CallStaticObjectMethod(adsClass, m);
+        if (env->ExceptionCheck() || !js) return;
+        const char* c = env->GetStringUTFChars(js, nullptr);
+        e.kind = std::strcmp(c, "reward") == 0 ? AdEvent::Reward : std::strcmp(c, "closed") == 0 ? AdEvent::Closed : AdEvent::Failed;
+        env->ReleaseStringUTFChars(js, c);
+        env->DeleteLocalRef(js);
+        got = true;
+    });
+    return got;
+}
+
+bool platform::adsPrivacyRequired()
+{
+    if (!adsClass) return false;
+    bool required = false;
+    withAds([&](JNIEnv* env, jobject) {
+        static jmethodID m = env->GetStaticMethodID(adsClass, "privacyRequired", "()Z");
+        if (m) required = env->CallStaticBooleanMethod(adsClass, m) == JNI_TRUE;
+    });
+    return required;
+}
+
+void platform::adsPrivacyForm()
+{
+    withAds([](JNIEnv* env, jobject) {
+        jmethodID m = env->GetStaticMethodID(adsClass, "privacyForm", "()V");
+        if (m) env->CallStaticVoidMethod(adsClass, m);
+    });
+}
+
 void platform::initAudioFocus()
 {
     bool attached = false;
@@ -332,6 +394,23 @@ extern "C" void IosIapBuy(const char* sku);
 extern "C" int  IosIapPoll(int* kind, char* sku, int skuLen, char* data, int dataLen);
 extern "C" void IosIapFinish(const char* token);
 extern "C" void IosIapRestore(void);
+extern "C" void IosAdsStart(const char* interstitialId, const char* rewardedId);
+extern "C" void IosAdsShow(int rewarded);
+extern "C" int  IosAdsPoll(void);
+extern "C" int  IosAdsPrivacyRequired(void);
+extern "C" void IosAdsPrivacyForm(void);
+
+void platform::adsStart(const char* interstitialId, const char* rewardedId) { IosAdsStart(interstitialId, rewardedId); }
+void platform::adsShow(bool rewarded) { IosAdsShow(rewarded ? 1 : 0); }
+bool platform::adsPoll(AdEvent& e)
+{
+    int kind = IosAdsPoll();
+    if (kind < 0) return false;
+    e.kind = (AdEvent::Kind)kind;   // même ordre que AdEvent::Kind
+    return true;
+}
+bool platform::adsPrivacyRequired() { return IosAdsPrivacyRequired() != 0; }
+void platform::adsPrivacyForm() { IosAdsPrivacyForm(); }
 
 void platform::iapStart(const char* const* skus, int count) { IosIapStart(skus, count); }
 void platform::iapBuy(const char* sku) { IosIapBuy(sku); }
@@ -386,4 +465,21 @@ void platform::shutdown() {}
 void platform::initAudioFocus() {}
 bool platform::allowGameMusic() { return true; }
 
+#endif
+
+#if !defined(PLATFORM_ANDROID) && !defined(PLATFORM_IOS)
+#include <raylib.h>
+// PC : pub simulée (récompense donnée), pour l'autotest.
+namespace { double g_fakeAdAt = 0.0; int g_fakeAd = -1; }   // -1 aucune, 0 interstitielle, 1 récompensée
+void platform::adsStart(const char*, const char*) {}
+void platform::adsShow(bool rewarded) { g_fakeAd = rewarded ? 1 : 0; g_fakeAdAt = GetTime() + 1.5; }
+bool platform::adsPoll(AdEvent& e)
+{
+    if (g_fakeAd < 0 || GetTime() < g_fakeAdAt) return false;
+    e.kind = g_fakeAd == 1 ? AdEvent::Reward : AdEvent::Closed;
+    g_fakeAd = g_fakeAd == 1 ? 0 : -1;
+    return true;
+}
+bool platform::adsPrivacyRequired() { return false; }
+void platform::adsPrivacyForm() {}
 #endif

@@ -49,6 +49,8 @@ struct App {
     bool  confirmReset = false;
     AdSlot adSlot = AdSlot::None;
     float adTime = 0.0f;
+    bool  adRewarded = false;           // pub récompensée regardée jusqu'au bout
+    bool  adOpened = false;             // pub à l'écran (iOS : le jeu continue de tourner dessous)
     std::map<std::string, std::string> iapPrices;   // sku -> prix affiché par le store
     std::string confirmBuy;          // achat boutique en attente : id cosmétique ou "upN"
 
@@ -63,5 +65,5 @@ struct App {
     void startShift();
     void finishShift();
     void beginAd(AdSlot slot);
-    void finishAd();
+    void finishAd(bool shown);           // shown : la pub s'est vraiment affichée
 };

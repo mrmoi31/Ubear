@@ -6,6 +6,7 @@
 #include "../core/Locale.hpp"
 
 #include <raymath.h>
+#include <rlgl.h>
 #include <algorithm>
 #include <cmath>
 
@@ -938,33 +939,60 @@ void Session::drawWorld()
     }
 }
 
+// Motif répété sur tout l'écran, transparent autour de `c` (rayon r0) puis opaque au-delà de r1.
+// Opacité par sommet d'une grille de quads : éclaircie douce sans shader.
+static void drawTiledClearing(const Texture2D& tex, float sw, float sh, float tile, Vector2 off,
+                              Vector2 c, float r0, float r1, float alpha)
+{
+    const int NX = 18, NY = 32;
+    auto vertex = [&](float x, float y) {
+        float k = std::clamp((std::hypot(x - c.x, y - c.y) - r0) / (r1 - r0), 0.0f, 1.0f);
+        rlColor4ub(255, 255, 255, (unsigned char)(255.0f * alpha * k * k * (3.0f - 2.0f * k)));
+        rlTexCoord2f(x / tile + off.x, y / tile + off.y);
+        rlVertex2f(x, y);
+    };
+    rlSetTexture(tex.id);
+    for (int j = 0; j < NY; j++) {
+        for (int i = 0; i < NX; i++) {
+            float x0 = sw * i / NX, x1 = sw * (i + 1) / NX, y0 = sh * j / NY, y1 = sh * (j + 1) / NY;
+            rlBegin(RL_QUADS);
+            vertex(x0, y0); vertex(x0, y1); vertex(x1, y1); vertex(x1, y0);
+            rlEnd();
+        }
+    }
+    rlSetTexture(0);
+}
+
 void Session::drawScreenEffects()
 {
     Assets& a = app_.assets;
     float sw = (float)GetScreenWidth(), sh = (float)GetScreenHeight();
     Vector2 bs = GetWorldToScreen2D(bear_.pos, cam_);
 
-    // grêle à l'écran
+    // orage (zones de grêle) : pluie plein écran + grêlons en motif répété, 12 images/s
     if (hailAmt_ > 0.02f) {
-        float tile = 192.0f * app_.ui.scale * 1.4f;
-        float off = std::fmod(time_ * tile * 2.2f, tile);
-        for (float y = -tile + off; y < sh + tile; y += tile)
-            for (float x = -tile - off * 0.6f; x < sw + tile; x += tile)
-                DrawTexturePro(a.rain, {0, 0, (float)a.rain.width, (float)a.rain.height}, {x, y, tile, tile}, {0, 0}, 0, Fade(WHITE, hailAmt_ * 0.9f));
+        int fr = (int)(time_ * 12.0f) % Assets::WX_FRAMES;
+        const Texture2D& rain = a.rainFx[fr];
+        DrawTexturePro(rain, {0, 0, (float)rain.width, (float)rain.height}, {0, 0, sw, sh}, {0, 0}, 0, Fade(WHITE, hailAmt_ * 0.85f));
+        const Texture2D& hail = a.hailFx[fr];
+        float tile = 512.0f * app_.ui.scale;
+        DrawTexturePro(hail, {0, 0, sw / tile * hail.width, sh / tile * hail.height}, {0, 0, sw, sh}, {0, 0}, 0, Fade(WHITE, hailAmt_));
     }
 
-    // brouillard : vignette (plus serrée pendant un blizzard)
+    // brouillard : deux nappes de nuages qui dérivent avec le vent, éclaircie autour de Barnabé
+    // (plus serrée pendant un blizzard)
     if (fogAmt_ > 0.01f) {
-        const Texture2D& f = weather_.blizzard() > 0.3f ? a.fog[2] : a.fog[1];
-        float side = std::min(sw, sh) * 1.25f;
-        Rectangle r = {sw * 0.5f - side * 0.5f, sh * 0.55f - side * 0.5f, side, side};
-        Color edge = Fade(WHITE, 0.74f * fogAmt_);
-        DrawTexturePro(f, {0, 0, (float)f.width, (float)f.height}, r, {0, 0}, 0, Fade(WHITE, fogAmt_));
-        DrawRectangle(0, 0, (int)sw, (int)std::max(0.0f, r.y), edge);
-        DrawRectangle(0, (int)(r.y + r.height), (int)sw, (int)(sh - r.y - r.height) + 1, edge);
-        DrawRectangle(0, (int)r.y, (int)std::max(0.0f, r.x), (int)r.height, edge);
-        DrawRectangle((int)(r.x + r.width), (int)r.y, (int)(sw - r.x - r.width) + 1, (int)r.height, edge);
-        DrawRectangle(0, 0, (int)sw, (int)sh, Fade(WHITE, 0.18f * fogAmt_));
+        bool storm = weather_.blizzard() > 0.3f;
+        float r0 = sw * (storm ? 0.08f : 0.14f), r1 = r0 + sw * (storm ? 0.26f : 0.32f);
+        Vector2 wd = weather_.windDir();
+        float tile = 512.0f * app_.ui.scale;
+        const Texture2D& f1 = a.fogFx[(int)(time_ * 4.0f) % Assets::WX_FRAMES];
+        const Texture2D& f2 = a.fogFx[(int)(time_ * 4.0f + 2.0f) % Assets::WX_FRAMES];
+        drawTiledClearing(f1, sw, sh, tile, {std::fmod(-wd.x * time_ * 0.05f, 1.0f), std::fmod(-wd.y * time_ * 0.05f, 1.0f)},
+                          bs, r0, r1, 0.9f * fogAmt_);
+        drawTiledClearing(f2, sw, sh, tile * 1.6f, {std::fmod(0.37f - wd.x * time_ * 0.03f, 1.0f), std::fmod(0.61f - wd.y * time_ * 0.03f, 1.0f)},
+                          bs, r0 * 1.2f, r1 * 1.2f, 0.75f * fogAmt_);
+        DrawRectangle(0, 0, (int)sw, (int)sh, Fade(WHITE, 0.12f * fogAmt_));
     }
     weather_.drawBlizzard(a, sw, sh);
 

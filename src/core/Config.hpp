@@ -180,4 +180,17 @@ constexpr const char* VERSION   = "1.0.0";
 constexpr const char* ANALYTICS_URL = "https://dashboardmobile.ledopi.fr/batch/";
 constexpr const char* ANALYTICS_KEY = "7dd0bf4d33facfbd93f6cfeb4016f5b9efd3f2ee7dc0ad49";
 
+// ---- Publicités AdMob (Android) ----------------------------------------------
+// ID de TEST Google : à remplacer par les blocs d'annonces créés dans la console AdMob
+// (Applis > Hub Bear > Blocs d'annonces), ainsi que l'ID d'application dans android/AndroidManifest.xml
+// et ios/Info.plist (GADApplicationIdentifier). Android et iOS sont deux applis distinctes dans AdMob.
+// Avec les ID de test, les pubs s'affichent mais ne rapportent rien.
+#if defined(PLATFORM_IOS)
+constexpr const char* ADMOB_INTERSTITIAL = "ca-app-pub-3940256099942544/4411468910";   // fin de journée
+constexpr const char* ADMOB_REWARDED     = "ca-app-pub-3940256099942544/1712485313";   // énergie, pièces
+#else
+constexpr const char* ADMOB_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712";   // fin de journée
+constexpr const char* ADMOB_REWARDED     = "ca-app-pub-3940256099942544/5224354917";   // énergie, pièces
+#endif
+
 } // namespace cfg

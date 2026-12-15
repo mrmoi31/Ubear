@@ -106,8 +106,6 @@ void drawAdOverlay(App& app)
                      : app.adSlot == AdSlot::Gold ? L("Un petit tas de pièces", "A small pile of coins")
                      : L("Fin de journée", "End of the day");
     ui.text(sub, ui.W * 0.5f, ui.H * 0.38f + 80, 32, Color{200, 220, 240, 255}, Align::Center);
-    if (app.adTime > 1.2f)
-        ui.text(L("Touche pour fermer", "Tap to close"), ui.W * 0.5f, ui.H * 0.62f, 30, pal::gold, Align::Center);
 }
 
 // ---------------------------------------------------------------------------
@@ -750,6 +748,7 @@ void screenConsent(App& app)
         app.save.consentAsked = true;
         analytics::setEnabled(yes);
         app.persist();
+        platform::adsStart(cfg::ADMOB_INTERSTITIAL, cfg::ADMOB_REWARDED);   // puis le formulaire pubs de Google (UE)
     }
 }
 
@@ -761,7 +760,8 @@ void screenSettings(App& app)
     if (backButton(app)) { app.persist(); app.go(Screen::Menu); return; }
     title(app, tr(Str::Settings), cfg::SAFE_TOP + 110);
 
-    Rectangle p = {40, cfg::SAFE_TOP + 200, ui.W - 80, 830};
+    bool adPrivacy = platform::adsPrivacyRequired();
+    Rectangle p = {40, cfg::SAFE_TOP + 200, ui.W - 80, adPrivacy ? 930.0f : 830.0f};
     ui.panel(p, pal::panel, 0.08f);
     float y = p.y + 40;
     ui.text(tr(Str::Music), p.x + 40, y, 34, pal::ink);
@@ -788,6 +788,11 @@ void screenSettings(App& app)
         app.persist();
     }
     y += 100;
+    if (adPrivacy) {   // RGPD : choix de consentement aux pubs modifiable à tout moment
+        if (ui.button({p.x + 40, y, p.width - 80, 90}, L("Confidentialité des pubs", "Ad privacy"), pal::blue, 36))
+            platform::adsPrivacyForm();
+        y += 100;
+    }
     if (ui.button({p.x + 40, y, p.width - 80, 90}, tr(Str::Language), pal::blue, 36)) {
         s.lang = 1 - s.lang;
         setLang((Lang)s.lang);

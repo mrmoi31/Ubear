@@ -10,7 +10,10 @@
 struct Assets {
     Texture2D body{}, arrow{}, restaurant{}, igloo{}, logo{};
     Texture2D homes[CUSTOMER_COUNT]{};
-    Texture2D wind{}, rain{}, fog[3]{}, particle{}, iceTex{};
+    Texture2D wind{}, particle{}, iceTex{};
+    // Météo animée, 5 images chacune (assets/meteo/) : pluie et grêle plein écran, impacts au sol, nappes de brouillard.
+    static constexpr int WX_FRAMES = 5;
+    Texture2D rainFx[WX_FRAMES]{}, hailFx[WX_FRAMES]{}, fogFx[WX_FRAMES]{}, splashFx[WX_FRAMES]{}, hailHitFx[WX_FRAMES]{};
     Texture2D blizzard{};
     Texture2D light{};      // dégradé radial généré : transparent au centre, opaque au bord (nuit)
     Font      font{};

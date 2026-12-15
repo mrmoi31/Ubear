@@ -33,5 +33,10 @@
         </activity>
 
         <receiver android:name="com.ubear.game.Notifier" android:exported="false" />
+
+        <!-- ID d'application AdMob (console AdMob > Applis > Paramètres). Ici l'ID de TEST Google : à remplacer.
+             Obligatoire : sans lui, le SDK des pubs ferme l'appli au lancement. -->
+        <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="ca-app-pub-3940256099942544~3347511713" />
     </application>
 </manifest>

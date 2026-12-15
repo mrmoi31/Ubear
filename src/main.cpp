@@ -102,25 +102,35 @@ void App::finishShift()
 
 void App::beginAd(AdSlot slot)
 {
+    platform::AdEvent stale;
+    while (platform::adsPoll(stale)) {}   // restes d'une pub abandonnée
     adSlot = slot;
     adTime = 0.0f;
+    adRewarded = false;
+    adOpened = false;
+    platform::adsShow(slot != AdSlot::EndShift);   // fin de journée : interstitielle ; sinon récompensée
 }
 
-void App::finishAd()
+void App::finishAd(bool shown)
 {
     static const char* const SLOT[] = {"none", "end_shift", "energy", "gold"};
-    if (adSlot != AdSlot::None)
-        analytics::track("ad_watched", {analytics::str("placement", SLOT[(int)adSlot]), analytics::num("seconds", (int)adTime)});
+    if (shown)
+        analytics::track("ad_watched", {analytics::str("placement", SLOT[(int)adSlot]), analytics::flag("completed", adRewarded)});
+    if (adSlot != AdSlot::EndShift && !adRewarded)
+        notify(shown ? L("Pub fermée avant la fin : pas de récompense.", "Ad closed early: no reward.")
+                     : L("Aucune pub disponible pour le moment. Réessaie plus tard.", "No ad available right now. Try again later."));
     offers::sync(save);
-    if (adSlot == AdSlot::Energy && offers::grantEnergyAd(save))
+    if (adRewarded && adSlot == AdSlot::Energy && offers::grantEnergyAd(save))
         notify(L("+5 journées.", "+5 days."));
-    else if (adSlot == AdSlot::Gold) {
+    else if (adRewarded && adSlot == AdSlot::Gold) {
         int n = offers::grantGoldAd(save);
         if (n > 0) notify(TextFormat(L("+%d pièces.", "+%d coins."), n));
     }
-    if (adSlot != AdSlot::None) persist();
+    if (adRewarded) persist();
     adSlot = AdSlot::None;
     adTime = 0.0f;
+    adRewarded = false;
+    adOpened = false;
 }
 
 // Réponses du store (achats intégrés), lues à chaque image.
@@ -166,7 +176,8 @@ static void syncMusic(bool poll)
 {
     if (!g_app || !g_app->assets.audioReady) return;
     if (poll) g_musicPoll = 1.0f;
-    bool want = g_appFocused && platform::allowGameMusic() && g_app->save.musicVol > 0.001f;
+    // Pas de musique sous une pub (sur iOS le jeu continue de tourner pendant la vidéo).
+    bool want = g_appFocused && g_app->adSlot == AdSlot::None && platform::allowGameMusic() && g_app->save.musicVol > 0.001f;
     if (want && !g_musicOn) {
         PlayMusicStream(g_app->assets.music);
         SetMusicVolume(g_app->assets.music, g_app->save.musicVol);
@@ -302,7 +313,13 @@ struct SelfTest {
         if (f == 3700 && app.session) app.session->debugBlizzard();
         if (f == 5200 && app.session) app.session->pause();
         if (f == 5230 && app.session) app.session->endShift();
-        if (f == 5300) app.quit = true;
+        // Pub récompensée (simulée sur PC) : pièces créditées seulement à la fin de la pub.
+        static int coinsAd = 0;
+        if (f == 5262) { coinsAd = app.save.coins; app.beginAd(AdSlot::Gold); }
+        if (f >= 5300 && app.adSlot == AdSlot::None) {
+            TraceLog(LOG_WARNING, "SELFTEST: pub récompensée %s", app.save.coins == coinsAd + cfg::GOLD_AD_GRANT ? "OK" : "KO");
+            app.quit = true;
+        }
     }
 
     // Appelé juste avant EndDrawing().
@@ -400,6 +417,7 @@ static void bootGame(int argc, char **argv)
         for (int i = 0; i < n; i++) skus[i] = offers::store(i).sku;
         platform::iapStart(skus, n);
     }
+    if (app.save.consentAsked) platform::adsStart(cfg::ADMOB_INTERSTITIAL, cfg::ADMOB_REWARDED);   // sinon après l'écran d'accord
     challenges::refresh(app.save);
     app.assets.load();
     app.ui.attach(&app.assets, &app.input);
@@ -444,9 +462,16 @@ static void frameGame()
     app.input.update();
     if (app.adSlot != AdSlot::None) {
         app.adTime += dt;
-        bool close = app.adTime > 2.4f || (app.adTime > 1.2f && !app.input.ended().empty());
         app.input.consumeAll();
-        if (close) app.finishAd();
+        platform::AdEvent ev;
+        while (app.adSlot != AdSlot::None && platform::adsPoll(ev)) {
+            if (ev.kind == platform::AdEvent::Reward) app.adRewarded = true;
+            else if (ev.kind == platform::AdEvent::Opened) app.adOpened = true;
+            else app.finishAd(ev.kind == platform::AdEvent::Closed);
+        }
+        // Filet de sécurité : la pub ne s'est jamais ouverte. Android fige le jeu pendant la pub ;
+        // iOS non, d'où adOpened pour ne pas couper une vidéo de 30 s.
+        if (app.adSlot != AdSlot::None && !app.adOpened && app.adTime > 10.0f) app.finishAd(false);
     }
     pollPurchases(app);
     app.ui.beginFrame();
