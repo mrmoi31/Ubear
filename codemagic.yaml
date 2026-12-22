@@ -11,7 +11,7 @@
 # =============================================================================
 
 workflows:
-  ubear-ios:
+  hubbear-ios:
     name: Hub Bear iOS
 
     # "Max build duration" de l'éditeur : 60 minutes.
@@ -39,8 +39,8 @@ workflows:
       # Variables utilisées par les scripts.
       vars:
         BUNDLE_ID: com.ubear.game
-        XCODE_PROJECT: build/ios/ubear.xcodeproj
-        XCODE_SCHEME: ubear
+        XCODE_PROJECT: build/ios/hubbear.xcodeproj
+        XCODE_SCHEME: hubbear
         # Apple ID de l'app (App Store Connect > Informations sur l'app).
         # Sert à reprendre le dernier numéro de build TestFlight.
         APP_STORE_APPLE_ID: "6836418432"
@@ -70,7 +70,7 @@ workflows:
       # Code signing identities avec "Fetch profiles".
       #
       # Dans tous les cas, le Bundle ID du projet (PRODUCT_BUNDLE_IDENTIFIER
-      # dans ios/ubear.xcodeproj) doit être exactement celui de l'app créée
+      # dans ios/hubbear.xcodeproj) doit être exactement celui de l'app créée
       # dans App Store Connect.
       #Décommente pour ajouter la signature :
       ios_signing:
@@ -155,12 +155,12 @@ workflows:
               CODE_SIGN_IDENTITY="" \
               DEVELOPMENT_TEAM=""
             # Copie le .app à la racine pour l'artifact
-            cp -r "$CM_BUILD_DIR/build/ios/Release-iphoneos/ubear.app" "$CM_BUILD_DIR/"
+            cp -r "$CM_BUILD_DIR/build/ios/Release-iphoneos/hubbear.app" "$CM_BUILD_DIR/"
           fi
 
     # Fichiers conservés après le build et téléchargeables depuis Codemagic.
     artifacts:
-      - ubear.app                    # Sans signature
+      - hubbear.app                    # Sans signature
       - build/ios/ipa/*.ipa          # Avec signature (si certificats)
       - /tmp/xcodebuild_logs/*.log
 
@@ -191,7 +191,7 @@ workflows:
   # Hub Bear Android : Gradle (android/), AAB signé à télécharger depuis Codemagic
   # puis à importer à la main dans Google Play Console (aucune connexion à Google Play).
   # ===========================================================================
-  ubear-android:
+  hubbear-android:
     name: Hub Bear Android
     max_build_duration: 60
     # Même machine que le workflow iOS (linux_x2 non inclus dans l'offre Codemagic actuelle)
@@ -234,14 +234,14 @@ workflows:
 
       # AAB pour Google Play + APK pour installer directement sur un téléphone.
       # NDK et CMake sont installés automatiquement par Gradle (versions fixées dans build.gradle).
-      # versionCode = BUILD_NUMBER, numéro de build Codemagic (+1 à chaque build) :
+      # versionCode = PROJECT_BUILD_NUMBER, numéro de build du projet, tous workflows confondus :
       # Google Play refuse un versionCode déjà importé.
       - name: Compiler
         script: |
           set -e
           cd "$CM_BUILD_DIR/android"
           chmod +x gradlew
-          ./gradlew --no-daemon -PversionCode="$BUILD_NUMBER" bundleRelease assembleRelease
+          ./gradlew --no-daemon -PversionCode="$PROJECT_BUILD_NUMBER" bundleRelease assembleRelease
 
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab

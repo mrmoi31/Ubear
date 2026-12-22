@@ -7,7 +7,7 @@ static platform::FocusCallback g_focusCb = nullptr;
 
 void platform::setFocusCallback(FocusCallback cb) { g_focusCb = cb; }
 
-extern "C" void UbearOnFocusChange(int focused)
+extern "C" void HubBearOnFocusChange(int focused)
 {
     if (g_focusCb) g_focusCb(focused != 0);
 }
@@ -158,7 +158,7 @@ template <class F> void withAppClass(jclass& cls, const char* name, F f)
     detachEnv(attached);
 }
 
-template <class F> void withNotifier(F f) { withAppClass(notifierClass, "com.ubear.game.Notifier", f); }
+template <class F> void withNotifier(F f) { withAppClass(notifierClass, "hubbear.ledopi.fr.Notifier", f); }
 }
 
 void platform::requestNotifications()
@@ -192,7 +192,7 @@ void platform::cancelNotifications()
 
 void platform::sendAnalytics(const char* url, const char* body)
 {
-    withAppClass(telemetryClass, "com.ubear.game.Telemetry", [&](JNIEnv* env, jobject activity) {
+    withAppClass(telemetryClass, "hubbear.ledopi.fr.Telemetry", [&](JNIEnv* env, jobject activity) {
         jmethodID m = env->GetStaticMethodID(telemetryClass, "send", "(Landroid/content/Context;Ljava/lang/String;[B)V");
         if (!m) return;
         // Octets bruts : NewStringUTF n'accepte pas tout l'UTF-8 standard (emoji).
@@ -208,7 +208,7 @@ void platform::sendAnalytics(const char* url, const char* body)
 
 namespace {
 jclass billingClass = nullptr;
-template <class F> void withBilling(F f) { withAppClass(billingClass, "com.ubear.game.Billing", f); }
+template <class F> void withBilling(F f) { withAppClass(billingClass, "hubbear.ledopi.fr.Billing", f); }
 
 jstring jstr(JNIEnv* env, const char* s) { return env->NewStringUTF(s); }
 }
@@ -289,7 +289,7 @@ void platform::iapRestore()
 
 namespace {
 jclass adsClass = nullptr;
-template <class F> void withAds(F f) { withAppClass(adsClass, "com.ubear.game.Ads", f); }
+template <class F> void withAds(F f) { withAppClass(adsClass, "hubbear.ledopi.fr.Ads", f); }
 }
 
 void platform::adsStart(const char* interstitialId, const char* rewardedId)
@@ -357,7 +357,7 @@ void platform::initAudioFocus()
     android_app* app = GetAndroidApp();
     jobject activity = app->activity->clazz;
 
-    audioClass = loadAppClass(env, activity, "com.ubear.game.AudioFocus");
+    audioClass = loadAppClass(env, activity, "hubbear.ledopi.fr.AudioFocus");
     if (!audioClass) {
         detachEnv(attached);
         return;

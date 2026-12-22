@@ -171,8 +171,10 @@ constexpr int   DESIGN_W = 720;
 constexpr int   DESIGN_H = 1280;
 constexpr float SAFE_TOP = 56.0f;                         // marge pour encoche / caméra frontale
 
-constexpr const char* SAVE_FILE = "ubear_save.txt";
+constexpr const char* SAVE_FILE = "hubbear_save.txt";
+constexpr const char* OLD_SAVE_FILE = "ubear_save.txt";   // nom avant Hub Bear, encore lu pour ne pas perdre les parties
 constexpr const char* VERSION   = "1.0.0";
+constexpr const char* PRIVACY_URL = "https://ledopi.fr/hubbear-confidentialite.html";   // page : site/hubbear-confidentialite.html
 
 // ---- Statistiques joueurs (serveur maison : dossier dashboard/) -------------
 // URL : https://<DOMAIN>/batch/ ; clé : INGEST_KEY du fichier dashboard/.env.
@@ -180,17 +182,16 @@ constexpr const char* VERSION   = "1.0.0";
 constexpr const char* ANALYTICS_URL = "https://dashboardmobile.ledopi.fr/batch/";
 constexpr const char* ANALYTICS_KEY = "7dd0bf4d33facfbd93f6cfeb4016f5b9efd3f2ee7dc0ad49";
 
-// ---- Publicités AdMob (Android) ----------------------------------------------
-// ID de TEST Google : à remplacer par les blocs d'annonces créés dans la console AdMob
-// (Applis > Hub Bear > Blocs d'annonces), ainsi que l'ID d'application dans android/AndroidManifest.xml
-// et ios/Info.plist (GADApplicationIdentifier). Android et iOS sont deux applis distinctes dans AdMob.
-// Avec les ID de test, les pubs s'affichent mais ne rapportent rien.
+// ---- Publicités AdMob (Android, iOS) ----------------------------------------------
+// Blocs d'annonces de la console AdMob (Applis > Hub Bear > Blocs d'annonces). ID d'application :
+// android/AndroidManifest.xml et ios/Info.plist (GADApplicationIdentifier). Android et iOS sont deux applis AdMob.
+// Vrais ID : ne jamais cliquer sur ces pubs ; tester sur un appareil déclaré dans AdMob (Paramètres > Appareils de test).
 #if defined(PLATFORM_IOS)
-constexpr const char* ADMOB_INTERSTITIAL = "ca-app-pub-3940256099942544/4411468910";   // fin de journée
-constexpr const char* ADMOB_REWARDED     = "ca-app-pub-3940256099942544/1712485313";   // énergie, pièces
+constexpr const char* ADMOB_INTERSTITIAL = "ca-app-pub-5623703627985999/8031667017";   // fin de journée
+constexpr const char* ADMOB_REWARDED     = "ca-app-pub-5623703627985999/5241640116";   // énergie, pièces
 #else
-constexpr const char* ADMOB_INTERSTITIAL = "ca-app-pub-3940256099942544/1033173712";   // fin de journée
-constexpr const char* ADMOB_REWARDED     = "ca-app-pub-3940256099942544/5224354917";   // énergie, pièces
+constexpr const char* ADMOB_INTERSTITIAL = "ca-app-pub-5623703627985999/2152975176";   // fin de journée
+constexpr const char* ADMOB_REWARDED     = "ca-app-pub-5623703627985999/1210574969";   // énergie, pièces
 #endif
 
 } // namespace cfg

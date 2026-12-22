@@ -1,4 +1,4 @@
-package com.ubear.game;
+package hubbear.ledopi.fr;
 
 import android.content.Context;
 

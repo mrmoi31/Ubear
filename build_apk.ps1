@@ -17,7 +17,7 @@ if (-not (Test-Path "$root\android\keystore.properties")) {
 }
 
 # Sauvegardes de test du PC : ne doivent pas partir dans le paquet (aussi filtrées par Gradle)
-Get-ChildItem "$root\assets" -Recurse -Filter "ubear_save*.txt" | Remove-Item -Force
+Get-ChildItem "$root\assets" -Recurse -Filter "hubbear_save*.txt" | Remove-Item -Force
 
 Push-Location "$root\android"
 try {

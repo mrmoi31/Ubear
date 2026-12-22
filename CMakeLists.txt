@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(ubear C CXX)
+project(hubbear C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -27,10 +27,10 @@ if(ANDROID)
     target_include_directories(raylib PUBLIC ${RL} ${GLUE})
     target_compile_options(raylib PRIVATE -w -ffunction-sections -fdata-sections)
 
-    add_library(ubear SHARED ${GAME_SOURCES})
-    target_link_libraries(ubear PRIVATE raylib android log EGL GLESv2 OpenSLES m dl)
-    target_link_options(ubear PRIVATE -u ANativeActivity_onCreate -Wl,--gc-sections -Wl,-z,max-page-size=16384)
-    target_compile_options(ubear PRIVATE -Wall -Wno-format-security -ffunction-sections -fdata-sections)
+    add_library(hubbear SHARED ${GAME_SOURCES})
+    target_link_libraries(hubbear PRIVATE raylib android log EGL GLESv2 OpenSLES m dl)
+    target_link_options(hubbear PRIVATE -u ANativeActivity_onCreate -Wl,--gc-sections -Wl,-z,max-page-size=16384)
+    target_compile_options(hubbear PRIVATE -Wall -Wno-format-security -ffunction-sections -fdata-sections)
 elseif(IOS_BUILD)
     # OpenGL ES 2 + UIKit. rcore.c inclut rcore_ios.m, donc ce fichier est compilé en Objective-C.
     set_source_files_properties(${RL}/rcore.c PROPERTIES LANGUAGE OBJC COMPILE_FLAGS "-fobjc-arc")
@@ -52,7 +52,7 @@ elseif(IOS_BUILD)
     # AdMob (code dans rcore_ios.m) : SDK Google téléchargé ici, à la configuration.
     # Zips des paquets Swift officiels de Google, version figée, SHA-256 vérifié.
     # Frameworks statiques : rien à embarquer dans l'app.
-    function(ubear_admob_framework name zip sha)
+    function(hubbear_admob_framework name zip sha)
         set(dir ${CMAKE_BINARY_DIR}/admob)
         if(NOT EXISTS ${dir}/${name}.xcframework)
             file(DOWNLOAD https://dl.google.com/googleadmobadssdk/${zip} ${dir}/${name}.zip
@@ -68,27 +68,27 @@ elseif(IOS_BUILD)
         target_compile_options(raylib PRIVATE -F${slice})
         target_link_libraries(raylib PUBLIC -F${slice} "-framework ${name}")
     endfunction()
-    ubear_admob_framework(GoogleMobileAds 9721b8258709181c/googlemobileadsios-spm-13.13.0.zip
+    hubbear_admob_framework(GoogleMobileAds 9721b8258709181c/googlemobileadsios-spm-13.13.0.zip
         9721b8258709181c07ccb886f1acb60d2675e56992f70ef0780161ef2cee555b)
-    ubear_admob_framework(UserMessagingPlatform 90fe6bf3b0f4ce0d/googleusermessagingplatformios-spm-3.1.0.zip
+    hubbear_admob_framework(UserMessagingPlatform 90fe6bf3b0f4ce0d/googleusermessagingplatformios-spm-3.1.0.zip
         90fe6bf3b0f4ce0d0199628c0871de58b6f673375148b98d52348aecc86db231)
     # Les autres frameworks système viennent des liens automatiques du SDK ; JavaScriptCore n'y est pas.
     # -ObjC : demandé par Google pour charger les catégories Objective-C du SDK.
     target_link_libraries(raylib PUBLIC "-framework JavaScriptCore" "-framework WebKit" -ObjC)
 
-    file(GLOB_RECURSE UBEAR_ASSETS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/*)
-    add_executable(ubear MACOSX_BUNDLE ${GAME_SOURCES} ${UBEAR_ASSETS} ${CMAKE_SOURCE_DIR}/ios/Assets.xcassets)
-    foreach(asset ${UBEAR_ASSETS})
+    file(GLOB_RECURSE HUBBEAR_ASSETS CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/assets/*)
+    add_executable(hubbear MACOSX_BUNDLE ${GAME_SOURCES} ${HUBBEAR_ASSETS} ${CMAKE_SOURCE_DIR}/ios/Assets.xcassets)
+    foreach(asset ${HUBBEAR_ASSETS})
         file(RELATIVE_PATH rel ${CMAKE_SOURCE_DIR}/assets ${asset})
         get_filename_component(asset_dir ${rel} DIRECTORY)
         set_source_files_properties(${asset} PROPERTIES MACOSX_PACKAGE_LOCATION "Resources/${asset_dir}")
     endforeach()
     # Catalog d'icônes : doit être dans la phase Resources pour être compilé par actool.
     set_source_files_properties(${CMAKE_SOURCE_DIR}/ios/Assets.xcassets PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
-    target_link_libraries(ubear PRIVATE raylib)
-    target_compile_definitions(ubear PRIVATE PLATFORM_IOS)
-    target_compile_options(ubear PRIVATE -Wall -Wno-format-security)
-    set_target_properties(ubear PROPERTIES
+    target_link_libraries(hubbear PRIVATE raylib)
+    target_compile_definitions(hubbear PRIVATE PLATFORM_IOS)
+    target_compile_options(hubbear PRIVATE -Wall -Wno-format-security)
+    set_target_properties(hubbear PROPERTIES
         MACOSX_BUNDLE_INFO_PLIST ${CMAKE_SOURCE_DIR}/ios/Info.plist
         MACOSX_BUNDLE_BUNDLE_NAME "Hub Bear"
         MACOSX_BUNDLE_GUI_IDENTIFIER "com.ubear.game"
@@ -114,7 +114,7 @@ else()
         target_link_libraries(raylib PUBLIC GL m pthread dl)
     endif()
 
-    add_executable(ubear ${GAME_SOURCES})
-    target_link_libraries(ubear PRIVATE raylib)
-    target_compile_options(ubear PRIVATE -Wall -Wno-format-security)
+    add_executable(hubbear ${GAME_SOURCES})
+    target_link_libraries(hubbear PRIVATE raylib)
+    target_compile_options(hubbear PRIVATE -Wall -Wno-format-security)
 endif()

@@ -738,9 +738,11 @@ void screenConsent(App& app)
     ui.panel(p, pal::panel, 0.06f);
     ui.text(L("Aide-nous à améliorer Hub Bear", "Help us improve Hub Bear"), ui.W * 0.5f, p.y + 36, 38, pal::ink, Align::Center);
     ui.textBox(L("Peut-on envoyer des statistiques de jeu anonymes (durée des parties, achats dans la boutique, "
-                 "pubs regardées) ? Aucune donnée personnelle, aucun compte. Tu peux changer d'avis à tout moment dans les Options.",
+                 "pubs regardées) ? Aucun nom, aucun compte. Tu peux changer d'avis à tout moment dans les Options. "
+                 "Moins de 15 ans : demande d'abord à un parent.",
                  "Can we send anonymous gameplay statistics (session length, shop purchases, ads watched)? "
-                 "No personal data, no account. You can change your mind anytime in Settings."),
+                 "No name, no account. You can change your mind anytime in Settings. "
+                 "Under 15: ask a parent first."),
                {p.x + 40, p.y + 110, p.width - 80, 300}, 30, pal::soft, Align::Center);
     bool yes = ui.button({p.x + 40, p.y + 430, p.width - 80, 80}, L("Oui, j'accepte", "Yes, I agree"), pal::green, 32);
     bool no = ui.button({p.x + 40, p.y + 530, p.width - 80, 70}, L("Non merci", "No thanks"), pal::grey, 30);
@@ -761,7 +763,7 @@ void screenSettings(App& app)
     title(app, tr(Str::Settings), cfg::SAFE_TOP + 110);
 
     bool adPrivacy = platform::adsPrivacyRequired();
-    Rectangle p = {40, cfg::SAFE_TOP + 200, ui.W - 80, adPrivacy ? 930.0f : 830.0f};
+    Rectangle p = {40, cfg::SAFE_TOP + 200, ui.W - 80, adPrivacy ? 1030.0f : 930.0f};
     ui.panel(p, pal::panel, 0.08f);
     float y = p.y + 40;
     ui.text(tr(Str::Music), p.x + 40, y, 34, pal::ink);
@@ -787,6 +789,9 @@ void screenSettings(App& app)
         analytics::setEnabled(!s.analytics);
         app.persist();
     }
+    y += 100;
+    if (ui.button({p.x + 40, y, p.width - 80, 90}, L("Politique de confidentialité", "Privacy policy"), pal::blue, 34))
+        OpenURL(cfg::PRIVACY_URL);   // lien dans l'appli exigé par Google Play et l'App Store
     y += 100;
     if (adPrivacy) {   // RGPD : choix de consentement aux pubs modifiable à tout moment
         if (ui.button({p.x + 40, y, p.width - 80, 90}, L("Confidentialité des pubs", "Ad privacy"), pal::blue, 36))

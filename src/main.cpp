@@ -349,8 +349,8 @@ struct SelfTest {
 extern "C" {
 const char *IosResourcePath(void);
 int ios_boot(int argc, char **argv);
-void ubear_ios_init(void);
-int ubear_ios_frame(void);
+void hubbear_ios_init(void);
+int hubbear_ios_frame(void);
 }
 #endif
 
@@ -515,8 +515,8 @@ static void frameGame()
 }
 
 #if defined(PLATFORM_IOS)
-extern "C" void ubear_ios_init(void) { bootGame(0, nullptr); }
-extern "C" int ubear_ios_frame(void)
+extern "C" void hubbear_ios_init(void) { bootGame(0, nullptr); }
+extern "C" int hubbear_ios_frame(void)
 {
     if (!g_host) return 0;
     if (g_host->app.quit || WindowShouldClose()) { shutdownGame(); return 0; }

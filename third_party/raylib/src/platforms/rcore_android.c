@@ -880,7 +880,7 @@ static int InitGraphicsDevice(void)
     eglChooseConfig(platform.device, framebufferAttribs, &platform.config, 1, &numConfigs);
     if ((numConfigs < 1) && (samples > 0))
     {
-        // UBEAR: pas de configuration MSAA disponible (émulateurs, certains GPU) -> repli sans MSAA
+        // HUBBEAR: pas de configuration MSAA disponible (émulateurs, certains GPU) -> repli sans MSAA
         TRACELOG(LOG_WARNING, "DISPLAY: MSAA x4 not available, falling back to no MSAA");
         framebufferAttribs[11] = 0;
         framebufferAttribs[13] = 0;
@@ -957,8 +957,8 @@ static int InitGraphicsDevice(void)
     return 0;
 }
 
-// UBEAR: hook optionnel fourni par le jeu (pause musique / service)
-extern void UbearOnFocusChange(int focused) __attribute__((weak));
+// HUBBEAR: hook optionnel fourni par le jeu (pause musique / service)
+extern void HubBearOnFocusChange(int focused) __attribute__((weak));
 
 // ANDROID: Process activity lifecycle commands
 static void AndroidCommandCallback(struct android_app *app, int32_t cmd)
@@ -1066,14 +1066,14 @@ static void AndroidCommandCallback(struct android_app *app, int32_t cmd)
         {
             platform.appEnabled = true;
             CORE.Window.flags &= ~FLAG_WINDOW_UNFOCUSED;
-            if (UbearOnFocusChange) UbearOnFocusChange(1);
+            if (HubBearOnFocusChange) HubBearOnFocusChange(1);
         } break;
         case APP_CMD_PAUSE: break;
         case APP_CMD_LOST_FOCUS:
         {
             platform.appEnabled = false;
             CORE.Window.flags |= FLAG_WINDOW_UNFOCUSED;
-            if (UbearOnFocusChange) UbearOnFocusChange(0);
+            if (HubBearOnFocusChange) HubBearOnFocusChange(0);
         } break;
         case APP_CMD_TERM_WINDOW:
         {

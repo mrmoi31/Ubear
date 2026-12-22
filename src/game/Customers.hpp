@@ -5,7 +5,7 @@
 enum CustomerId { CU_PENELOPE = 0, CU_GERARD, CU_ROXANE, CU_YETI, CU_JUMEAUX };
 
 // Portraits dessinés en formes simples (aucune image requise).
-enum Portrait { PORTRAIT_GASTON = 100, PORTRAIT_UBEAR = 101, PORTRAIT_BEAR = 102 };
+enum Portrait { PORTRAIT_GASTON = 100, PORTRAIT_HUBBEAR = 101, PORTRAIT_BEAR = 102 };
 
 struct CustomerDef {
     const char* nameFr; const char* nameEn;

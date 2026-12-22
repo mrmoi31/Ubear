@@ -45,9 +45,9 @@
     <array>
         <string>UIInterfaceOrientationPortrait</string>
     </array>
-    <!-- AdMob : ID d'application de TEST Google, à remplacer par celui de l'appli iOS (console AdMob). -->
+    <!-- AdMob : ID de l'appli iOS Hub Bear (console AdMob > Applis > Paramètres). -->
     <key>GADApplicationIdentifier</key>
-    <string>ca-app-pub-3940256099942544~1458002511</string>
+    <string>ca-app-pub-5623703627985999~5311647679</string>
     <!-- Réseaux publicitaires autorisés à mesurer les installations (liste Google, janvier 2026). -->
     <key>SKAdNetworkItems</key>
     <array>

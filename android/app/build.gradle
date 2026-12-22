@@ -9,7 +9,7 @@ def keystoreFile = rootProject.file('keystore.properties')
 if (keystoreFile.exists()) keystoreFile.withInputStream { keystoreProps.load(it) }
 
 android {
-    namespace 'com.ubear.game'
+    namespace 'hubbear.ledopi.fr'
     compileSdk 36
     ndkVersion '27.2.12479018'
 
@@ -17,11 +17,11 @@ android {
         applicationId 'hubbear.ledopi.fr'
         minSdk 24
         targetSdk 36
-        // Play refuse un numéro déjà envoyé : Codemagic passe -PversionCode=<dernier + 1>, 1 en local
+        // Play refuse un numéro déjà envoyé : Codemagic passe -PversionCode=<numéro de build du projet>, 1 en local
         versionCode((project.findProperty('versionCode') ?: '1') as int)
         versionName '1.0.0'
         ndk { abiFilters 'arm64-v8a', 'armeabi-v7a', 'x86_64' }
-        // NativeActivity ne charge que libubear.so : la STL doit être liée dedans.
+        // NativeActivity ne charge que libhubbear.so : la STL doit être liée dedans.
         externalNativeBuild { cmake { arguments '-DANDROID_STL=c++_static' } }
     }
 
@@ -53,7 +53,7 @@ android {
         }
     }
     androidResources {
-        ignoreAssetsPattern '!.svn:!.git:.*:!CVS:!thumbs.db:!*~:!ubear_save*.txt:<dir>new-assets'
+        ignoreAssetsPattern '!.svn:!.git:.*:!CVS:!thumbs.db:!*~:!hubbear_save*.txt:<dir>new-assets'
     }
 
     externalNativeBuild {

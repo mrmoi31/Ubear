@@ -46,12 +46,12 @@ static void writeInts(std::ostringstream& out, const char* key, const T* src, in
 
 // Sur Android, raylib redirige les écritures vers le stockage interne de l'app.
 // Sur PC (tests), on évite d'écrire dans assets/ pour ne pas l'embarquer dans l'APK.
-static const char* savePath()
+static const char* savePath(const char* file = cfg::SAVE_FILE)
 {
 #if defined(PLATFORM_ANDROID)
-    return cfg::SAVE_FILE;
+    return file;
 #else
-    return TextFormat("%s%s", GetApplicationDirectory(), cfg::SAVE_FILE);
+    return TextFormat("%s%s", GetApplicationDirectory(), file);
 #endif
 }
 
@@ -59,6 +59,7 @@ bool save::load(SaveData& d)
 {
     d = SaveData{};
     char* text = LoadFileText(savePath());
+    if (!text) text = LoadFileText(savePath(cfg::OLD_SAVE_FILE));
     if (!text) { d.applyDefaults(); return false; }
 
     std::istringstream in(text);

@@ -1,6 +1,6 @@
 // Backend iOS de raylib : UIKit + OpenGL ES 2.
 // Inclus depuis rcore.c quand PLATFORM_IOS est défini.
-// La boucle de jeu est ubear_ios_frame, appelée par le CADisplayLink.
+// La boucle de jeu est hubbear_ios_frame, appelée par le CADisplayLink.
 
 #import <UIKit/UIKit.h>
 #import <AVFoundation/AVFoundation.h>
@@ -13,9 +13,9 @@
 #import <UserMessagingPlatform/UserMessagingPlatform.h>
 #import <dlfcn.h>
 
-extern void ubear_ios_init(void);
-extern int ubear_ios_frame(void);
-extern void UbearOnFocusChange(int focused);
+extern void hubbear_ios_init(void);
+extern int hubbear_ios_frame(void);
+extern void HubBearOnFocusChange(int focused);
 
 static EAGLContext *g_ctx = nil;
 static UIWindow *g_window = nil;
@@ -63,10 +63,10 @@ static void IosSyncTouches(NSSet *touches, UIView *view)
     }
 }
 
-@interface UbearGLView : UIView
+@interface HubBearGLView : UIView
 @end
 
-@implementation UbearGLView
+@implementation HubBearGLView
 + (Class)layerClass { return [CAEAGLLayer class]; }
 - (void)touchesBegan:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { (void)touches; IosSyncTouches(event.allTouches, self); }
 - (void)touchesMoved:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { (void)touches; IosSyncTouches(event.allTouches, self); }
@@ -74,19 +74,19 @@ static void IosSyncTouches(NSSet *touches, UIView *view)
 - (void)touchesCancelled:(NSSet<UITouch *> *)touches withEvent:(UIEvent *)event { (void)touches; IosSyncTouches(event.allTouches, self); }
 @end
 
-@interface UbearViewController : UIViewController
+@interface HubBearViewController : UIViewController
 @end
 
-@implementation UbearViewController
+@implementation HubBearViewController
 - (BOOL)prefersStatusBarHidden { return YES; }
 - (BOOL)prefersHomeIndicatorAutoHidden { return YES; }
 - (UIRectEdge)preferredScreenEdgesDeferringSystemGestures { return UIRectEdgeAll; }
 @end
 
-@interface UbearAppDelegate : UIResponder <UIApplicationDelegate>
+@interface HubBearAppDelegate : UIResponder <UIApplicationDelegate>
 @end
 
-@implementation UbearAppDelegate
+@implementation HubBearAppDelegate
 - (BOOL)application:(UIApplication *)application didFinishLaunchingWithOptions:(NSDictionary *)launchOptions
 {
     (void)application; (void)launchOptions;
@@ -98,8 +98,8 @@ static void IosSyncTouches(NSSet *touches, UIView *view)
 
     CGRect frame = [UIScreen mainScreen].bounds;
     g_window = [[UIWindow alloc] initWithFrame:frame];
-    UbearViewController *vc = [[UbearViewController alloc] init];
-    g_view = [[UbearGLView alloc] initWithFrame:frame];
+    HubBearViewController *vc = [[HubBearViewController alloc] init];
+    g_view = [[HubBearGLView alloc] initWithFrame:frame];
     g_view.contentScaleFactor = [UIScreen mainScreen].scale;
     g_view.multipleTouchEnabled = YES;
     CAEAGLLayer *layer = (CAEAGLLayer *)g_view.layer;
@@ -113,7 +113,7 @@ static void IosSyncTouches(NSSet *touches, UIView *view)
     g_window.rootViewController = vc;
     [g_window makeKeyAndVisible];
 
-    ubear_ios_init();
+    hubbear_ios_init();
 
     g_link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
     [g_link addToRunLoop:[NSRunLoop mainRunLoop] forMode:NSRunLoopCommonModes];
@@ -123,7 +123,7 @@ static void IosSyncTouches(NSSet *touches, UIView *view)
 - (void)tick:(CADisplayLink *)link
 {
     (void)link;
-    if (!ubear_ios_frame()) {
+    if (!hubbear_ios_frame()) {
         [g_link invalidate];
         g_link = nil;
     }
@@ -132,13 +132,13 @@ static void IosSyncTouches(NSSet *touches, UIView *view)
 - (void)applicationWillResignActive:(UIApplication *)application
 {
     (void)application;
-    UbearOnFocusChange(0);
+    HubBearOnFocusChange(0);
 }
 
 - (void)applicationDidBecomeActive:(UIApplication *)application
 {
     (void)application;
-    UbearOnFocusChange(1);
+    HubBearOnFocusChange(1);
 }
 @end
 
@@ -174,7 +174,7 @@ void IosNotifySchedule(int nid, long long delaySec, const char *title, const cha
     c.sound = [UNNotificationSound defaultSound];
     UNTimeIntervalNotificationTrigger *t =
         [UNTimeIntervalNotificationTrigger triggerWithTimeInterval:(NSTimeInterval)(delaySec > 1 ? delaySec : 1) repeats:NO];
-    NSString *ident = [NSString stringWithFormat:@"ubear.%d", nid];
+    NSString *ident = [NSString stringWithFormat:@"hubbear.%d", nid];
     UNNotificationRequest *req = [UNNotificationRequest requestWithIdentifier:ident content:c trigger:t];
     [[UNUserNotificationCenter currentNotificationCenter] addNotificationRequest:req withCompletionHandler:nil];
 }
@@ -193,7 +193,7 @@ void IosTelemetrySend(const char *url, const char *body)
     static dispatch_queue_t queue;
     static dispatch_once_t once;
     static unsigned seq = 0;
-    dispatch_once(&once, ^{ queue = dispatch_queue_create("com.ubear.telemetry", DISPATCH_QUEUE_SERIAL); });
+    dispatch_once(&once, ^{ queue = dispatch_queue_create("com.hubbear.telemetry", DISPATCH_QUEUE_SERIAL); });
 
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *base = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
@@ -236,7 +236,7 @@ void IosTelemetrySend(const char *url, const char *body)
 // Les réponses sont mises en file, lues par le jeu à chaque image (IosIapPoll).
 // Types d'événements = ordre de platform::IapEvent::Kind : 0 prix, 1 acheté, 2 en attente, 3 échec.
 // ---------------------------------------------------------------------------
-@interface UbearStore : NSObject <SKProductsRequestDelegate, SKPaymentTransactionObserver>
+@interface HubBearStore : NSObject <SKProductsRequestDelegate, SKPaymentTransactionObserver>
 @property (nonatomic, strong) NSMutableArray<NSArray *> *events;                         // @[kind, sku, data]
 @property (nonatomic, strong) NSMutableDictionary<NSString *, SKProduct *> *products;
 @property (nonatomic, strong) NSMutableDictionary<NSString *, SKPaymentTransaction *> *unfinished;
@@ -244,7 +244,7 @@ void IosTelemetrySend(const char *url, const char *body)
 @property (nonatomic, strong) NSSet<NSString *> *ids;
 @end
 
-@implementation UbearStore
+@implementation HubBearStore
 - (void)push:(int)kind sku:(NSString *)sku data:(NSString *)data
 {
     @synchronized (self) { [self.events addObject:@[@(kind), sku ?: @"", data ?: @""]]; }
@@ -289,32 +289,32 @@ void IosTelemetrySend(const char *url, const char *body)
 }
 @end
 
-static UbearStore *ubearStore = nil;
+static HubBearStore *hubbearStore = nil;
 
 void IosIapStart(const char *const *skus, int count)
 {
-    if (ubearStore != nil) return;
-    ubearStore = [[UbearStore alloc] init];
-    ubearStore.events = [NSMutableArray array];
-    ubearStore.products = [NSMutableDictionary dictionary];
-    ubearStore.unfinished = [NSMutableDictionary dictionary];
+    if (hubbearStore != nil) return;
+    hubbearStore = [[HubBearStore alloc] init];
+    hubbearStore.events = [NSMutableArray array];
+    hubbearStore.products = [NSMutableDictionary dictionary];
+    hubbearStore.unfinished = [NSMutableDictionary dictionary];
     NSMutableSet *ids = [NSMutableSet set];
     for (int i = 0; i < count; i++) [ids addObject:[NSString stringWithUTF8String:skus[i]]];
-    ubearStore.ids = ids;
+    hubbearStore.ids = ids;
     // Dès le lancement : StoreKit redonne les achats payés mais pas encore terminés.
-    [[SKPaymentQueue defaultQueue] addTransactionObserver:ubearStore];
-    [ubearStore query];
+    [[SKPaymentQueue defaultQueue] addTransactionObserver:hubbearStore];
+    [hubbearStore query];
 }
 
 void IosIapBuy(const char *sku)
 {
-    if (ubearStore == nil) return;
+    if (hubbearStore == nil) return;
     NSString *s = [NSString stringWithUTF8String:sku];
     SKProduct *p;
-    @synchronized (ubearStore) { p = ubearStore.products[s]; }
+    @synchronized (hubbearStore) { p = hubbearStore.products[s]; }
     if (p == nil || ![SKPaymentQueue canMakePayments]) {
-        [ubearStore push:3 sku:s data:@"unavailable"];   // hors ligne, achats bloqués ou produit inconnu
-        if (p == nil) [ubearStore query];
+        [hubbearStore push:3 sku:s data:@"unavailable"];   // hors ligne, achats bloqués ou produit inconnu
+        if (p == nil) [hubbearStore query];
         return;
     }
     [[SKPaymentQueue defaultQueue] addPayment:[SKPayment paymentWithProduct:p]];
@@ -322,12 +322,12 @@ void IosIapBuy(const char *sku)
 
 int IosIapPoll(int *kind, char *sku, int skuLen, char *data, int dataLen)
 {
-    if (ubearStore == nil) return 0;
+    if (hubbearStore == nil) return 0;
     NSArray *e = nil;
-    @synchronized (ubearStore) {
-        if (ubearStore.events.count == 0) return 0;
-        e = ubearStore.events.firstObject;
-        [ubearStore.events removeObjectAtIndex:0];
+    @synchronized (hubbearStore) {
+        if (hubbearStore.events.count == 0) return 0;
+        e = hubbearStore.events.firstObject;
+        [hubbearStore.events removeObjectAtIndex:0];
     }
     *kind = [e[0] intValue];
     strlcpy(sku, [e[1] UTF8String], (size_t)skuLen);
@@ -337,16 +337,16 @@ int IosIapPoll(int *kind, char *sku, int skuLen, char *data, int dataLen)
 
 void IosIapFinish(const char *token)
 {
-    if (ubearStore == nil) return;
+    if (hubbearStore == nil) return;
     NSString *k = [NSString stringWithUTF8String:token];
     SKPaymentTransaction *t;
-    @synchronized (ubearStore) { t = ubearStore.unfinished[k]; [ubearStore.unfinished removeObjectForKey:k]; }
+    @synchronized (hubbearStore) { t = hubbearStore.unfinished[k]; [hubbearStore.unfinished removeObjectForKey:k]; }
     if (t != nil) [[SKPaymentQueue defaultQueue] finishTransaction:t];
 }
 
 void IosIapRestore(void)
 {
-    if (ubearStore != nil) [[SKPaymentQueue defaultQueue] restoreCompletedTransactions];
+    if (hubbearStore != nil) [[SKPaymentQueue defaultQueue] restoreCompletedTransactions];
 }
 
 // ---------------------------------------------------------------------------
@@ -357,7 +357,7 @@ void IosIapRestore(void)
 // Événements lus par IosAdsPoll = ordre de platform::AdEvent::Kind :
 // 0 récompense, 1 fermée, 2 échec (aucune pub prête), 3 ouverte.
 // ---------------------------------------------------------------------------
-@interface UbearAds : NSObject <GADFullScreenContentDelegate>
+@interface HubBearAds : NSObject <GADFullScreenContentDelegate>
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *events;
 @property (nonatomic, copy) NSString *interId;
 @property (nonatomic, copy) NSString *rewardId;
@@ -367,7 +367,7 @@ void IosIapRestore(void)
 @property (nonatomic) BOOL initialized, loadingInter, loadingReward;
 @end
 
-@implementation UbearAds
+@implementation HubBearAds
 - (void)push:(int)kind
 {
     @synchronized (self) { [self.events addObject:@(kind)]; }
@@ -376,6 +376,10 @@ void IosIapRestore(void)
 {
     if (self.initialized || !UMPConsentInformation.sharedInstance.canRequestAds) return;
     self.initialized = YES;
+    // Jeu tout public, âge non demandé : chaque joueur est traité comme un enfant
+    // (pubs non personnalisées, classées G, sans identifiant publicitaire). À régler avant le démarrage du SDK.
+    GADMobileAds.sharedInstance.requestConfiguration.ageRestrictedTreatment = GADAgeRestrictedTreatmentChild;
+    GADMobileAds.sharedInstance.requestConfiguration.maxAdContentRating = GADMaxAdContentRatingGeneral;
     [GADMobileAds.sharedInstance startWithCompletionHandler:^(GADInitializationStatus *status) {
         (void)status;
         dispatch_async(dispatch_get_main_queue(), ^{ [self loadInter]; [self loadReward]; });
@@ -449,37 +453,39 @@ void IosIapRestore(void)
 }
 @end
 
-static UbearAds *ubearAds = nil;
+static HubBearAds *hubbearAds = nil;
 
 void IosAdsStart(const char *interstitialId, const char *rewardedId)
 {
-    if (ubearAds != nil) return;
-    ubearAds = [[UbearAds alloc] init];
-    ubearAds.events = [NSMutableArray array];
-    ubearAds.interId = [NSString stringWithUTF8String:interstitialId];
-    ubearAds.rewardId = [NSString stringWithUTF8String:rewardedId];
-    [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:[[UMPRequestParameters alloc] init]
+    if (hubbearAds != nil) return;
+    hubbearAds = [[HubBearAds alloc] init];
+    hubbearAds.events = [NSMutableArray array];
+    hubbearAds.interId = [NSString stringWithUTF8String:interstitialId];
+    hubbearAds.rewardId = [NSString stringWithUTF8String:rewardedId];
+    UMPRequestParameters *params = [[UMPRequestParameters alloc] init];
+    params.tagForUnderAgeOfConsent = YES;
+    [UMPConsentInformation.sharedInstance requestConsentInfoUpdateWithParameters:params
         completionHandler:^(NSError *error) {
-            if (error != nil) { [ubearAds initIfAllowed]; return; }
+            if (error != nil) { [hubbearAds initIfAllowed]; return; }
             [UMPConsentForm loadAndPresentIfRequiredFromViewController:g_window.rootViewController
-                completionHandler:^(NSError *formError) { (void)formError; [ubearAds initIfAllowed]; }];
+                completionHandler:^(NSError *formError) { (void)formError; [hubbearAds initIfAllowed]; }];
         }];
-    [ubearAds initIfAllowed];   // consentement déjà donné à un lancement précédent : pas besoin d'attendre
+    [hubbearAds initIfAllowed];   // consentement déjà donné à un lancement précédent : pas besoin d'attendre
 }
 
 void IosAdsShow(int rewarded)
 {
-    if (ubearAds != nil) [ubearAds show:rewarded != 0];
+    if (hubbearAds != nil) [hubbearAds show:rewarded != 0];
 }
 
 int IosAdsPoll(void)
 {
-    if (ubearAds == nil) return -1;
+    if (hubbearAds == nil) return -1;
     NSNumber *e;
-    @synchronized (ubearAds) {
-        if (ubearAds.events.count == 0) return -1;
-        e = ubearAds.events.firstObject;
-        [ubearAds.events removeObjectAtIndex:0];
+    @synchronized (hubbearAds) {
+        if (hubbearAds.events.count == 0) return -1;
+        e = hubbearAds.events.firstObject;
+        [hubbearAds.events removeObjectAtIndex:0];
     }
     return e.intValue;
 }
@@ -487,14 +493,14 @@ int IosAdsPoll(void)
 // RGPD : le joueur doit pouvoir revoir son choix ; vrai si Google l'exige (UE).
 int IosAdsPrivacyRequired(void)
 {
-    return ubearAds != nil && UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus
+    return hubbearAds != nil && UMPConsentInformation.sharedInstance.privacyOptionsRequirementStatus
         == UMPPrivacyOptionsRequirementStatusRequired;
 }
 
 void IosAdsPrivacyForm(void)
 {
     [UMPConsentForm presentPrivacyOptionsFormFromViewController:g_window.rootViewController
-        completionHandler:^(NSError *error) { (void)error; [ubearAds initIfAllowed]; }];
+        completionHandler:^(NSError *error) { (void)error; [hubbearAds initIfAllowed]; }];
 }
 
 int IosOtherMusicPlaying(void)
@@ -506,7 +512,7 @@ int IosOtherMusicPlaying(void)
 int ios_boot(int argc, char **argv)
 {
     @autoreleasepool {
-        return UIApplicationMain(argc, argv, nil, @"UbearAppDelegate");
+        return UIApplicationMain(argc, argv, nil, @"HubBearAppDelegate");
     }
 }
 

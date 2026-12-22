@@ -1,4 +1,4 @@
-package com.ubear.game;
+package hubbear.ledopi.fr;
 
 import android.app.Activity;
 import android.app.AlarmManager;
@@ -15,7 +15,7 @@ import android.os.Build;
 // Notifications locales : énergie pleine + rappel quotidien.
 // Programmées par le jeu (JNI) quand il passe en arrière-plan, annulées à son retour.
 public final class Notifier extends BroadcastReceiver {
-    private static final String CHANNEL = "ubear_rappels";
+    private static final String CHANNEL = "hubbear_rappels";
     private static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
     private static final int MAX_ID = 32;   // les ids du jeu restent sous cette borne
 

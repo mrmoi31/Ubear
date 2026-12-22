@@ -1,4 +1,4 @@
-package com.ubear.game;
+package hubbear.ledopi.fr;
 
 import android.app.Activity;
 import android.os.Handler;
@@ -6,9 +6,11 @@ import android.os.Looper;
 
 import com.google.android.gms.ads.AdError;
 import com.google.android.gms.ads.AdRequest;
+import com.google.android.gms.ads.AgeRestrictedTreatment;
 import com.google.android.gms.ads.FullScreenContentCallback;
 import com.google.android.gms.ads.LoadAdError;
 import com.google.android.gms.ads.MobileAds;
+import com.google.android.gms.ads.RequestConfiguration;
 import com.google.android.gms.ads.interstitial.InterstitialAd;
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback;
 import com.google.android.gms.ads.rewarded.RewardedAd;
@@ -48,7 +50,7 @@ public final class Ads {
         rewardId = rewardedId;
         ui.post(() -> {
             ConsentInformation ci = UserMessagingPlatform.getConsentInformation(act);
-            ci.requestConsentInfoUpdate(act, new ConsentRequestParameters.Builder().build(),
+            ci.requestConsentInfoUpdate(act, new ConsentRequestParameters.Builder().setTagForUnderAgeOfConsent(true).build(),
                     () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(act, err -> init(ci)),
                     err -> init(ci));
             init(ci);   // consentement déjà donné à un lancement précédent : pas besoin d'attendre
@@ -58,6 +60,11 @@ public final class Ads {
     private static void init(ConsentInformation ci) {
         if (initialized || !ci.canRequestAds()) return;
         initialized = true;
+        // Jeu tout public, âge non demandé : chaque joueur est traité comme un enfant
+        // (pubs non personnalisées, classées G, sans identifiant publicitaire). À régler avant initialize().
+        MobileAds.setRequestConfiguration(MobileAds.getRequestConfiguration().toBuilder()
+                .setAgeRestrictedTreatment(AgeRestrictedTreatment.CHILD)
+                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_G).build());
         // initialize() sur un autre thread : recommandé par Google pour éviter un blocage (ANR) au démarrage.
         new Thread(() -> MobileAds.initialize(activity, status -> ui.post(() -> {
             loadInter();

@@ -176,7 +176,7 @@ void Session::openOffers()
         state_ = State::Pickup;
         const Order& o = cur();
         if (o.customer >= 0) toast(customers::name(o.customer), customers::orderLine(o.customer, customers::tier(app_.save.custCount[o.customer])), o.customer, customers::def(o.customer).color);
-        else toast("Hub Bear", tr(strAt(Str::Order1, o.flavor)), PORTRAIT_UBEAR, pal::blue);
+        else toast("Hub Bear", tr(strAt(Str::Order1, o.flavor)), PORTRAIT_HUBBEAR, pal::blue);
         app_.assets.playSfx(app_.assets.zip, 0.5f, 1.8f);
         return;
     }
@@ -202,7 +202,7 @@ void Session::startRoute()
                                                  "Route of %d orders. The bag is heavy, and they all cool together.")
                                               : L("Une seule commande. Trajet court.", "Just one order. Short trip."),
                               routeSize_),
-          PORTRAIT_UBEAR, pal::blue, 3.4f);
+          PORTRAIT_HUBBEAR, pal::blue, 3.4f);
     app_.assets.playSfx(app_.assets.zip, 0.5f, 1.8f);
     app_.vibrate(30);
 }
@@ -311,7 +311,7 @@ void Session::deliver()
             analytics::track("loyalty_tier", {analytics::num("customer", c), analytics::num("tier", ta), analytics::num("gift", gift)});
         }
     } else {
-        toast("Hub Bear", tr(strAt(Str::Deliv1, GetRandomValue(0, 3))), PORTRAIT_UBEAR, pal::green, 3.0f);
+        toast("Hub Bear", tr(strAt(Str::Deliv1, GetRandomValue(0, 3))), PORTRAIT_HUBBEAR, pal::green, 3.0f);
     }
 
     // défis du jour
@@ -330,7 +330,7 @@ void Session::deliver()
         } else {
             std::string d = challenges::describe(challenges::get(s, done.slot));
             toast(L("Défi du jour accompli !", "Daily challenge complete!"), TextFormat("%s  +%d", d.c_str(), done.reward),
-                  PORTRAIT_UBEAR, pal::gold, 4.0f);
+                  PORTRAIT_HUBBEAR, pal::gold, 4.0f);
         }
         app_.vibrate(120);
     }
@@ -347,7 +347,7 @@ void Session::fail()
     if (cur().customer >= 0) {
         toast(customers::name(cur().customer), customers::failLine(cur().customer), cur().customer, pal::red);
     } else {
-        toast("Hub Bear", tr(strAt(Str::Fail1, GetRandomValue(0, 2))), PORTRAIT_UBEAR, pal::red);
+        toast("Hub Bear", tr(strAt(Str::Fail1, GetRandomValue(0, 2))), PORTRAIT_HUBBEAR, pal::red);
     }
     alert(tr(Str::Expired), pal::red);
     app_.vibrate(200);
@@ -378,7 +378,7 @@ void Session::announceDay()
         : L("Plus loin, et ça refroidit plus vite.", "Farther away, and it cools faster.");
     toast("Hub Bear", TextFormat(L("Jour %d : %d commandes. %s", "Day %d: %d orders. %s"), day_, quota_,
                               mood_ ? L(mood_->nameFr, mood_->nameEn) : extra),
-          PORTRAIT_UBEAR, day_ <= 1 ? pal::blue : pal::red, 4.2f);
+          PORTRAIT_HUBBEAR, day_ <= 1 ? pal::blue : pal::red, 4.2f);
 }
 
 void Session::endShift()
@@ -447,7 +447,7 @@ void Session::checkDayEnd(float dt)
         closeWarned_ = true;
         toast("Hub Bear", L("Dernières secondes avant la fermeture. Accélère, Barnabé.",
                          "Last seconds before closing. Hurry, Barnaby."),
-              PORTRAIT_UBEAR, pal::red, 3.2f);
+              PORTRAIT_HUBBEAR, pal::red, 3.2f);
     }
     if (dayDoneDelay_ > 0.0f) {
         dayDoneDelay_ -= dt;
@@ -733,39 +733,39 @@ void Session::handleWeatherEvents()
         case EV_BLIZZARD_WARN:
             toast(L("Alerte blizzard", "Blizzard warning"),
                   L("Vent + brouillard dans quelques secondes. Accrochez vos poissons.",
-                    "Wind + fog in a few seconds. Hold on to your fish."), PORTRAIT_UBEAR, pal::red, 4.0f);
+                    "Wind + fog in a few seconds. Hold on to your fish."), PORTRAIT_HUBBEAR, pal::red, 4.0f);
             app_.vibrate(150);
             break;
         case EV_BLIZZARD_START:
             alert(L("BLIZZARD !", "BLIZZARD!"), WHITE);
             toast("Hub Bear", TextFormat(L("Prime blizzard : +%d %% sur les livraisons. Le plat refroidit plus vite.",
                                         "Blizzard bonus: +%d%% on deliveries. Food cools faster."),
-                                      (int)std::lround((cfg::BLIZZARD_REWARD_MULT - 1.0f) * 100)), PORTRAIT_UBEAR, pal::blue, 4.0f);
+                                      (int)std::lround((cfg::BLIZZARD_REWARD_MULT - 1.0f) * 100)), PORTRAIT_HUBBEAR, pal::blue, 4.0f);
             break;
         case EV_BLIZZARD_END:
             res_.blizzards++;
             s.blizzardsSurvived++;
             toast("Hub Bear", L("Le blizzard se calme. Barnabé est toujours debout. Enfin, sur ses rollers.",
-                             "The blizzard calms down. Barnaby is still standing. Well, on his skates."), PORTRAIT_UBEAR, pal::green);
+                             "The blizzard calms down. Barnaby is still standing. Well, on his skates."), PORTRAIT_HUBBEAR, pal::green);
             break;
         case EV_NIGHT:
             toast("Hub Bear", L("La nuit tombe sur Glagla-sur-Mer. Suivez la flèche.",
-                             "Night falls over Glagla-sur-Mer. Follow the arrow."), PORTRAIT_UBEAR, pal::purple);
+                             "Night falls over Glagla-sur-Mer. Follow the arrow."), PORTRAIT_HUBBEAR, pal::purple);
             break;
         case EV_DAWN:
-            toast("Hub Bear", L("Le soleil se lève. Personne n'a dormi.", "The sun rises. Nobody slept."), PORTRAIT_UBEAR, pal::gold);
+            toast("Hub Bear", L("Le soleil se lève. Personne n'a dormi.", "The sun rises. Nobody slept."), PORTRAIT_HUBBEAR, pal::gold);
             break;
         case EV_AURORA_START:
             s.auroras++;
             alert(L("AURORE BORÉALE", "NORTHERN LIGHTS"), Color{120, 255, 180, 255});
             toast("Hub Bear", TextFormat(L("Aurore boréale ! Pourboires x%d tant qu'elle brille.",
                                         "Northern lights! Tips x%d while they shine."), (int)cfg::AURORA_REWARD_MULT),
-                  PORTRAIT_UBEAR, pal::green, 4.0f);
+                  PORTRAIT_HUBBEAR, pal::green, 4.0f);
             app_.vibrate(80);
             break;
         case EV_AURORA_END:
             toast("Hub Bear", L("L'aurore s'efface. Les pourboires redeviennent raisonnables.",
-                             "The aurora fades. Tips are back to reasonable."), PORTRAIT_UBEAR, pal::grey);
+                             "The aurora fades. Tips are back to reasonable."), PORTRAIT_HUBBEAR, pal::grey);
             break;
         }
     }
@@ -1076,7 +1076,7 @@ void Session::drawChoice()
         Rectangle r = offerRect(i);
         ui.panel(r, offerSel_[i] ? Color{255, 248, 226, 250} : Color{255, 255, 255, 235}, 0.2f);
         if (offerSel_[i]) DrawRectangleRoundedLinesEx(r, 0.16f, 8, 5, pal::gold);
-        int who = o.customer >= 0 ? o.customer : PORTRAIT_UBEAR;
+        int who = o.customer >= 0 ? o.customer : PORTRAIT_HUBBEAR;
         customers::drawPortrait(who, {r.x + r.width * 0.5f, r.y + 58}, 36, time_);
         const char* nm = o.customer >= 0 ? customers::name(o.customer) : L("Passage", "Walk-in");
         ui.textBox(nm, {r.x + 8, r.y + 100, r.width - 16, 50}, 24, pal::ink, Align::Center);
@@ -1151,16 +1151,16 @@ void Session::drawHud()
     int portrait = -1;
     if (state_ == State::Waiting) {
         line1 = L("En attente d'une commande…", "Waiting for an order…");
-        portrait = PORTRAIT_UBEAR;
+        portrait = PORTRAIT_HUBBEAR;
     } else if (state_ == State::Choosing) {
         line1 = TextFormat(L("Choisis jusqu'à %d commandes", "Pick up to %d orders"), bagSlots());
-        portrait = PORTRAIT_UBEAR;
+        portrait = PORTRAIT_HUBBEAR;
     } else if (state_ == State::Pickup) {
         line1 = tr(Str::GoRestaurant);
-        portrait = cur().customer >= 0 ? cur().customer : PORTRAIT_UBEAR;
+        portrait = cur().customer >= 0 ? cur().customer : PORTRAIT_HUBBEAR;
     } else {
         line1 = cur().customer >= 0 ? TextFormat(L("Livre à %s", "Deliver to %s"), customers::name(cur().customer)) : tr(Str::GoHouse);
-        portrait = cur().customer >= 0 ? cur().customer : PORTRAIT_UBEAR;
+        portrait = cur().customer >= 0 ? cur().customer : PORTRAIT_HUBBEAR;
     }
     customers::drawPortrait(portrait, {op.x + 52, op.y + 48}, 34, time_);
     ui.textBox(line1.c_str(), {op.x + 100, op.y + 14, op.width - 116, 40}, 30, pal::ink);
@@ -1180,7 +1180,7 @@ void Session::drawHud()
             Rectangle cr = cargoRect(i);
             bool on = i == focus_;
             ui.panel(cr, on ? Color{255, 248, 230, 245} : pal::panel, 0.2f);
-            int who = o.customer >= 0 ? o.customer : PORTRAIT_UBEAR;
+            int who = o.customer >= 0 ? o.customer : PORTRAIT_HUBBEAR;
             customers::drawPortrait(who, {cr.x + 26, cr.y + 26}, 16, time_);
             if (o.carried && !o.finished) {
                 Color hc = ColorLerp(Color{90, 170, 240, 255}, Color{245, 110, 40, 255}, std::max(0.0f, o.heat));
